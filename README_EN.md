@@ -22,6 +22,22 @@
 
 ---
 
+## Screenshots
+
+| Home | Security & Privacy |
+| :---: | :---: |
+| ![Home](docs/home.png) | ![Security](docs/security.png) |
+
+| Performance & Gaming | Personalization |
+| :---: | :---: |
+| ![Performance](docs/performance.png) | ![Personalization](docs/personalization.png) |
+
+| Utilities | Windows Updates |
+| :---: | :---: |
+| ![Utilities](docs/utilities.png) | ![Updates](docs/updates.png) |
+
+---
+
 ## Features
 
 ### 🏠 Home & System Info
