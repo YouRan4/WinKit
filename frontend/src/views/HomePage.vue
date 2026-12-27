@@ -17,7 +17,7 @@ const version = ref('')
 const checking = ref(false)
 const info = ref({ os: '', build: '', cpu: '', ram: '', ipv4: '', ipv6: '' })
 const proxyInfo = ref('')
-const currentLang = ref(localStorage.getItem('winkit_lang') || 'zh')
+const currentLang = ref(locale.value)
 const langOptions = computed(() => [
   { label: i18n('lang.zh'), value: 'zh' },
   { label: i18n('lang.en'), value: 'en' },
