@@ -1,30 +1,33 @@
 <script setup lang="ts">
-import { ref, onMounted, h, computed } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NButton, NSelect, useDialog } from 'naive-ui'
+import MdIcon from '../components/MdIcon.vue'
+import MdModal from '../components/MdModal.vue'
 import { BrowserOpenURL } from '../../wailsjs/runtime/runtime'
 import { GetCurrentVersion, CheckUpdate, GetSystemInfo, GetProxyInfo, OpenLogDir, LogDir } from '../../wailsjs/go/main/App'
 import { marked } from 'marked'
 import { useNotify } from '../composables/useNotify'
+import { THEME_PRESETS, currentThemeColor, setThemeColor } from '../composables/useThemeColor'
 
 const { t: i18n, locale } = useI18n()
-const dialog = useDialog()
 const notify = useNotify()
+const showUpdateModal = ref(false)
+const updateInfo = ref<{ version: string; htmlBody: string; url: string } | null>(null)
 const version = ref('')
 const checking = ref(false)
 const info = ref({ os: '', build: '', cpu: '', ram: '', ipv4: '', ipv6: '' })
 const proxyInfo = ref('')
-const currentLang = ref(localStorage.getItem('optiwin_lang') || 'zh')
+const currentLang = ref(localStorage.getItem('winkit_lang') || 'zh')
 const langOptions = computed(() => [
   { label: i18n('lang.zh'), value: 'zh' },
   { label: i18n('lang.en'), value: 'en' },
 ])
-let checkedAuto = false
 
 function switchLang(lang: string) {
+  if (!lang || lang === currentLang.value) return
   currentLang.value = lang
   locale.value = lang
-  localStorage.setItem('optiwin_lang', lang)
+  localStorage.setItem('winkit_lang', lang)
 }
 
 onMounted(async () => {
@@ -33,9 +36,9 @@ onMounted(async () => {
   proxyInfo.value = proxy
   try { info.value = JSON.parse(raw) } catch {}
 
-  if (checkedAuto) return
-  checkedAuto = true
-  const skipped = localStorage.getItem('optiwin_skip_version')
+  if (sessionStorage.getItem('winkit_checked_update')) return
+  sessionStorage.setItem('winkit_checked_update', '1')
+  const skipped = localStorage.getItem('winkit_skip_version')
   const result = await CheckUpdate()
   if (!result || result.startsWith('err:')) {
     notifyCheckFailed(result)
@@ -53,26 +56,26 @@ function notifyCheckFailed(result: string) {
 }
 
 function showUpdateDialog(r: { version: string; body: string; url: string }) {
-  const htmlBody = marked.parse(r.body || i18n('home.noUpdateNotes'))
-  const d = dialog.warning({
-    title: `${i18n('home.newVersion')} ${r.version}`,
-    style: 'width:70vw;max-width:800px',
-    content: () => h('div', { class: 'md-content', innerHTML: htmlBody }),
-    action: () =>
-      h('div', { style: 'display:flex;gap:8px;justify-content:flex-end;margin-top:12px' }, [
-        h(NButton, { size: 'small', type: 'primary', onClick: () => {
-          BrowserOpenURL(r.url); d.destroy()
-        }}, { default: () => i18n('home.goToDownload') }),
-        h(NButton, { size: 'small', onClick: () => {
-          localStorage.setItem('optiwin_skip_version', r.version); d.destroy()
-        }}, { default: () => i18n('home.dontShowAgain') }),
-        h(NButton, { size: 'small', quaternary: true, onClick: () => d.destroy() },
-          { default: () => i18n('home.cancel') }),
-      ])
-  })
+  updateInfo.value = {
+    version: r.version,
+    htmlBody: String(marked.parse(r.body || i18n('home.noUpdateNotes'))),
+    url: r.url,
+  }
+  showUpdateModal.value = true
+}
+
+function onDownloadUpdate() {
+  if (updateInfo.value) BrowserOpenURL(updateInfo.value.url)
+  showUpdateModal.value = false
+}
+
+function onSkipUpdate() {
+  if (updateInfo.value) localStorage.setItem('winkit_skip_version', updateInfo.value.version)
+  showUpdateModal.value = false
 }
 
 function copyText(text: string, label: string) {
+  if (!text) return
   navigator.clipboard.writeText(text).then(() => {
     notify.create({ title: i18n('home.copied'), description: label, duration: 2000 })
   })
@@ -103,7 +106,7 @@ async function onCheckUpdate() {
     return
   }
   const r = JSON.parse(result)
-  const skipped = localStorage.getItem('optiwin_skip_version')
+  const skipped = localStorage.getItem('winkit_skip_version')
   if (r.version === skipped) return
   showUpdateDialog(r)
 }
@@ -111,145 +114,484 @@ async function onCheckUpdate() {
 
 <template>
   <div class="page">
-    <div class="hero">
-      <div class="hero-icon"><img src="../assets/logo.png" /></div>
-      <h1>OptiWin</h1>
-      <p class="version">{{ version }}</p>
-      <button class="update-btn" :disabled="checking" @click="onCheckUpdate">
-        {{ checking ? i18n('home.checking') : i18n('home.checkUpdate') }}
-      </button>
-    </div>
-
-    <div class="bottom-row">
-      <div class="bottom-left">
-        <div class="info-card"><span class="github-link" @click="BrowserOpenURL('https://github.com/YouRan4/OptiWin')">
-          <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
-          </svg><span>YouRan4/OptiWin</span>
-        </span></div>
-        <div class="info-card">
-          <div class="info-header">{{ i18n('info.license') }}</div>
-          <p class="license-text">
-            {{ i18n('info.licenseDesc') }} <span style="color:var(--accent); cursor:pointer" @click="BrowserOpenURL('https://opensource.org/licenses/MIT')">MIT License</span>
-          </p>
+    <!-- Material 3 Hero Banner -->
+    <section class="hero-card">
+      <div class="hero-left">
+        <div class="hero-logo-wrap">
+          <img src="../assets/logo.png" alt="WinKit" />
         </div>
-        <div class="info-card lang-card">
-          <div class="lang-row">
-            <span class="info-header" style="margin:0">{{ i18n('info.language') }}</span>
-            <n-select v-model:value="currentLang" :options="langOptions" style="width:120px" @update:value="switchLang" />
+        <div class="hero-meta">
+          <div class="hero-title-row">
+            <h2 class="hero-title">WinKit</h2>
+            <span v-if="version" class="version-chip">{{ version }}</span>
           </div>
-        </div>
-        <div class="info-card">
-          <div class="info-header">{{ i18n('info.credits') }}</div>
-          <div class="credits-list">
-            <span class="info-link" @click="BrowserOpenURL('https://github.com/meetrevision/revision-tool')">meetrevision/revision-tool</span>
-            <span class="info-link" @click="BrowserOpenURL('https://lucide.dev/')">Lucide</span>
-          </div>
-        </div>
-        <div class="info-card">
-          <div class="log-row">
-            <span class="info-header" style="margin:0">{{ i18n('info.logs') }}</span>
-            <n-button size="small" @click="onOpenLogDir">{{ i18n('info.openLogDir') }}</n-button>
-          </div>
+          <button class="repo-link" @click="BrowserOpenURL('https://github.com/YouRan4/WinKit')">
+            <span>YouRan4/WinKit</span>
+            <MdIcon name="open_in_new" :size="14" />
+          </button>
         </div>
       </div>
 
-      <div class="bottom-right">
-        <div>
-          <div class="info-row"><span class="info-label">{{ i18n('info.os') }}</span><span class="info-value">{{ info.os }}</span></div>
-          <div class="info-row"><span class="info-label">{{ i18n('info.build') }}</span><span class="info-value">Build {{ info.build }}</span></div>
-          <div class="info-row"><span class="info-label">{{ i18n('info.cpu') }}</span><span class="info-value">{{ info.cpu }}</span></div>
-          <div class="info-row"><span class="info-label">{{ i18n('info.memory') }}</span><span class="info-value">{{ info.ram }}</span></div>
-          <div class="info-row">
-            <span class="info-label">IPv4</span>
-            <span class="info-value copy-ip" @click="copyText(info.ipv4, 'IPv4')">{{ info.ipv4 }}</span>
+      <div class="hero-actions">
+        <md-filled-button :disabled="checking" @click="onCheckUpdate">
+          <MdIcon slot="icon" name="refresh" :size="18" :class="{ spinning: checking }" />
+          {{ checking ? i18n('home.checking') : i18n('home.checkUpdate') }}
+        </md-filled-button>
+      </div>
+    </section>
+
+    <!-- Bento Two-Column Layout -->
+    <div class="home-grid">
+      <!-- Left Column: System Info Card -->
+      <section class="md-card">
+        <div class="card-section-title">System</div>
+        <div class="kv-list">
+          <div class="kv-row">
+            <span class="kv-label">{{ i18n('info.os') }}</span>
+            <span class="kv-value">{{ info.os || '—' }}</span>
           </div>
-          <div class="info-row">
-            <span class="info-label">IPv6</span>
-            <span class="info-value copy-ip" @click="copyText(info.ipv6, 'IPv6')">{{ info.ipv6 }}</span>
+          <div class="kv-row">
+            <span class="kv-label">{{ i18n('info.build') }}</span>
+            <span class="kv-value">Build {{ info.build || '—' }}</span>
           </div>
-          <div class="info-row">
-            <span class="info-label">{{ i18n('info.proxy') }}</span>
-            <span class="info-value" style="font-size:12px">{{ proxyInfo }}</span>
+          <div class="kv-row">
+            <span class="kv-label">{{ i18n('info.cpu') }}</span>
+            <span class="kv-value">{{ info.cpu || '—' }}</span>
+          </div>
+          <div class="kv-row">
+            <span class="kv-label">{{ i18n('info.memory') }}</span>
+            <span class="kv-value">{{ info.ram || '—' }}</span>
+          </div>
+          <div class="kv-row">
+            <span class="kv-label">IPv4</span>
+            <button class="kv-copy" @click="copyText(info.ipv4, 'IPv4')">
+              <span>{{ info.ipv4 || '—' }}</span>
+              <MdIcon v-if="info.ipv4" name="content_copy" :size="14" class="copy-icon" />
+            </button>
+          </div>
+          <div class="kv-row">
+            <span class="kv-label">IPv6</span>
+            <button class="kv-copy" @click="copyText(info.ipv6, 'IPv6')">
+              <span>{{ info.ipv6 || '—' }}</span>
+              <MdIcon v-if="info.ipv6" name="content_copy" :size="14" class="copy-icon" />
+            </button>
+          </div>
+          <div class="kv-row">
+            <span class="kv-label">{{ i18n('info.proxy') }}</span>
+            <span class="kv-value kv-value--mono">{{ proxyInfo || '—' }}</span>
           </div>
         </div>
+      </section>
+
+      <!-- Right Column: Preferences & About -->
+      <div class="home-right-col">
+        <section class="md-card">
+          <div class="pref-row">
+            <div class="pref-info">
+              <MdIcon name="language" :size="20" class="pref-icon" />
+              <span class="pref-title">{{ i18n('info.language') }}</span>
+            </div>
+            <md-outlined-select
+              class="lang-select"
+              :value="currentLang"
+              @change="switchLang(($event.target as any).value)"
+            >
+              <md-select-option v-for="opt in langOptions" :key="opt.value" :value="opt.value">
+                <div slot="headline">{{ opt.label }}</div>
+              </md-select-option>
+            </md-outlined-select>
+          </div>
+
+          <div class="pref-row">
+            <div class="pref-info">
+              <MdIcon name="palette" :size="20" class="pref-icon" />
+              <span class="pref-title">{{ i18n('info.themeColor') }}</span>
+            </div>
+            <div class="theme-swatches">
+              <button
+                class="theme-swatch theme-swatch--system"
+                :class="{ active: currentThemeColor === 'system' }"
+                :title="i18n('theme.system')"
+                @click="setThemeColor('system')"
+              >
+                <MdIcon name="desktop_windows" :size="15" />
+              </button>
+              <button
+                v-for="preset in THEME_PRESETS.filter(p => p.id !== 'system')"
+                :key="preset.id"
+                class="theme-swatch"
+                :class="{ active: currentThemeColor === preset.id }"
+                :title="i18n(preset.labelKey)"
+                :style="{ background: preset.hex }"
+                @click="setThemeColor(preset.id)"
+              >
+                <MdIcon v-if="currentThemeColor === preset.id" name="check_circle" :size="14" class="swatch-check" />
+              </button>
+            </div>
+          </div>
+
+          <div class="pref-row">
+            <div class="pref-info">
+              <MdIcon name="folder_open" :size="20" class="pref-icon" />
+              <span class="pref-title">{{ i18n('info.logs') }}</span>
+            </div>
+            <md-filled-tonal-button @click="onOpenLogDir">
+              {{ i18n('info.openLogDir') }}
+            </md-filled-tonal-button>
+          </div>
+        </section>
+
+        <section class="md-card about-card">
+          <div class="about-block">
+            <div class="about-head">
+              <MdIcon name="verified_user" :size="18" class="about-icon" />
+              <span>{{ i18n('info.license') }}</span>
+            </div>
+            <p class="about-desc">
+              {{ i18n('info.licenseDesc') }}
+              <a href="javascript:void(0)" @click="BrowserOpenURL('https://github.com/the-shop/mitnc')">MITNC-1.0 License</a>
+            </p>
+          </div>
+        </section>
       </div>
     </div>
+
+    <MdModal
+      v-model:show="showUpdateModal"
+      :title="updateInfo ? `${i18n('home.newVersion')} ${updateInfo.version}` : ''"
+      width="680px"
+    >
+      <div v-if="updateInfo" class="md-content" v-html="updateInfo.htmlBody" />
+      <template #footer>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <md-text-button @click="showUpdateModal = false">{{ i18n('home.cancel') }}</md-text-button>
+          <md-outlined-button @click="onSkipUpdate">{{ i18n('home.dontShowAgain') }}</md-outlined-button>
+          <md-filled-button @click="onDownloadUpdate">{{ i18n('home.goToDownload') }}</md-filled-button>
+        </div>
+      </template>
+    </MdModal>
   </div>
 </template>
 
 <style scoped>
-.hero { display: flex; flex-direction: column; align-items: center; padding: 8px 0 12px; }
-.hero-icon { margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; }
-.hero-icon img { width: 84px; height: 84px; }
-h1 { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
-.version { font-size: 14px; color: var(--text2); margin-bottom: 10px; }
-.update-btn {
-  background: transparent; border: 1px solid var(--accent); color: var(--accent);
-  border-radius: 8px; padding: 5px 18px; font-size: 13px; cursor: pointer; font-family: inherit;
+/* Hero Banner */
+.hero-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px 28px;
+  border-radius: 28px;
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  margin-bottom: 24px;
 }
-.update-btn:hover { background: var(--active); }
-.update-btn:disabled { opacity: 0.5; cursor: default; }
 
-.bottom-row { display: flex; gap: 24px; max-width: 900px; margin: 4px auto 0; }
-.bottom-left { flex: 1; display: flex; flex-direction: column; gap: 10px; }
-.bottom-right { flex: 1; }
-
-.info-card {
-  background: var(--section-bg); border: 1px solid var(--border);
-  border-radius: 8px; padding: 14px;
+.hero-left {
+  display: flex;
+  align-items: center;
+  gap: 20px;
 }
-.github-link {
-  display: flex; align-items: center; gap: 10px;
-  font-size: 15px; font-weight: 600; color: var(--accent);
-  text-decoration: none; cursor: pointer;
-}
-.github-link:hover { color: var(--accent); }
-.info-header { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
-.info-link { display: block; font-size: 13px; color: var(--accent); text-decoration: none; cursor: pointer; }
-.info-link:hover { text-decoration: underline; }
-.license-text { font-size: 13px; color: var(--text2); line-height: 1.6; }
-.license-text span { color: var(--accent); text-decoration: none; cursor: pointer; }
-.license-text span:hover { text-decoration: underline; }
-.lang-card { padding: 12px 14px; }
-.lang-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
-.credits-list { display: flex; flex-direction: column; gap: 6px; }
-.log-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-
-.system-info-header {
-  padding: 10px 5px 12px;
-  background: var(--section-bg);
-  border-bottom: 1px solid var(--border);
-  display: flex; align-items: baseline; gap: 8px;
+.hero-logo-wrap {
+  width: 68px;
+  height: 68px;
+  border-radius: 16px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
-.system-info-header::before {
-  content: ''; width: 3px; height: 18px;
-  background: var(--accent); border-radius: 2px; flex-shrink: 0;
-  align-self: center;
-}
-.system-info-header span { font-size: 16px; font-weight: 600; }
 
-.info-row {
-  display: flex; align-items: center; justify-content: space-between;
+.hero-logo-wrap img {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+}
+
+.hero-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.hero-title {
+  font-family: var(--md-ref-typeface-brand);
+  font-size: 26px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.version-chip {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-primary);
+}
+
+.repo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-primary-container);
+  opacity: 0.85;
+  cursor: pointer;
+}
+
+.repo-link:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+.spinning {
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Grid */
+.home-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.home-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* M3 Card */
+.md-card {
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+.card-section-title {
+  font-family: var(--md-ref-typeface-brand);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--md-sys-color-primary);
+  padding: 16px 20px 8px;
+}
+
+.kv-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.kv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   padding: 12px 20px;
-  background: var(--section-bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  margin-bottom: 8px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
 }
-.info-label { font-size: 13px; color: var(--text2); white-space: nowrap; }
-.info-value { font-size: 14px; text-align: right; word-break: break-all; max-width: 70%; }
-.copy-ip { cursor: pointer; }
-.copy-ip:hover { color: var(--accent); text-decoration: underline; }
 
-.md-content { font-size: 13px; line-height: 1.7; color: var(--text); max-height: 60vh; overflow-y: auto; }
-.md-content h1, .md-content h2, .md-content h3 { font-size: 15px; font-weight: 600; margin: 8px 0 4px; }
-.md-content ul, .md-content ol { padding-left: 20px; margin: 4px 0; }
+.kv-row:first-child {
+  border-top: none;
+}
+
+.kv-label {
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+}
+
+.kv-value {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+  text-align: right;
+  word-break: break-word;
+}
+
+.kv-value--mono {
+  font-size: 12px;
+  font-family: monospace;
+}
+
+.kv-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  padding: 4px 8px;
+  margin: -4px -8px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.kv-copy:hover {
+  background: var(--md-state-hover);
+  color: var(--md-sys-color-primary);
+}
+
+.copy-icon {
+  opacity: 0.6;
+}
+
+/* Preferences */
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.pref-row:first-child {
+  border-top: none;
+}
+
+.pref-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pref-icon {
+  color: var(--md-sys-color-primary);
+}
+
+.pref-title {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.lang-select {
+  min-width: 130px;
+}
+
+.theme-swatches {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-swatch--system {
+  background: var(--md-sys-color-surface-container-highest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.theme-swatch--system.active {
+  background: var(--md-sys-color-primary-container);
+  border-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.theme-swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  padding: 0;
+}
+
+.theme-swatch:hover {
+  transform: scale(1.12);
+}
+
+.theme-swatch.active {
+  box-shadow: 0 0 0 2px var(--md-sys-color-surface-container), 0 0 0 4px var(--md-sys-color-primary);
+  transform: scale(1.08);
+}
+
+.swatch-check {
+  color: #ffffff;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
+/* About Card */
+.about-card {
+  padding: 18px 20px;
+}
+
+.about-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.about-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+}
+
+.about-icon {
+  color: var(--md-sys-color-primary);
+}
+
+.about-desc {
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.6;
+}
+
+/* Markdown Dialog Content */
+.md-content {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--md-sys-color-on-surface);
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.md-content h1, .md-content h2, .md-content h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 8px 0 4px;
+}
+.md-content ul, .md-content ol {
+  padding-left: 20px;
+  margin: 4px 0;
+}
 .md-content li { margin: 2px 0; }
-.md-content code { background: rgba(255,255,255,0.1); padding: 1px 4px; border-radius: 3px; font-size: 12px; }
-.md-content pre { background: rgba(0,0,0,0.2); padding: 8px; border-radius: 8px; overflow-x: auto; }
+.md-content code {
+  background: var(--md-sys-color-surface-container-highest);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.md-content pre {
+  background: var(--md-sys-color-surface-container-low);
+  padding: 10px;
+  border-radius: 12px;
+  overflow-x: auto;
+}
 .md-content pre code { background: none; padding: 0; }
-.md-content a { color: var(--accent); text-decoration: none; }
-.md-content a:hover { text-decoration: underline; }
 </style>

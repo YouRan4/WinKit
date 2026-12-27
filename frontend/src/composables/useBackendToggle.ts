@@ -13,26 +13,39 @@ export function useBackendToggle(
   const { t: i18n } = useI18n()
   const notify = useNotify()
   const value = ref(false)
-  const busy = ref(false)
+  const busy = ref(true)
+  let initialized = false
 
   async function refresh() {
     try {
       value.value = await getStatus()
     } catch (e) {
-      console.error('[OptiWin] 读取开关状态失败', e)
+      console.error('[WinKit] 读取开关状态失败', e)
+    } finally {
+      if (!initialized) {
+        initialized = true
+        busy.value = false
+      }
     }
   }
 
   async function onUpdate(next: boolean) {
     if (busy.value) return
+    const prev = value.value
     busy.value = true
+    value.value = next
     let ok = false
     try {
       ok = await apply(next)
     } catch (e) {
-      console.error('[OptiWin] 开关调用异常', e)
+      console.error('[WinKit] 开关调用异常', e)
     }
-    await refresh()
+    try {
+      value.value = await getStatus()
+    } catch (e) {
+      console.error('[WinKit] 读取开关状态失败', e)
+      if (!ok) value.value = prev
+    }
     busy.value = false
     if (!ok) {
       const reason = await LastError().catch(() => '')

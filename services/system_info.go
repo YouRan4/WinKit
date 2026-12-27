@@ -3,7 +3,7 @@
 package services
 
 import (
-	"OptiWin/utils"
+	"WinKit/utils"
 	"encoding/json"
 	"fmt"
 	"golang.org/x/sys/windows/registry"

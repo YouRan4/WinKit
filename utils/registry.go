@@ -14,7 +14,7 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-// Logf 追加一条日志到 %LOCALAPPDATA%\OptiWin\app.log；日志写入失败时静默跳过
+// Logf 追加一条日志到 %LOCALAPPDATA%\WinKit\app.log；日志写入失败时静默跳过
 func Logf(format string, args ...any) {
 	logPath := LogPath()
 	logDir := filepath.Dir(logPath)

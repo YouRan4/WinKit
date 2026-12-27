@@ -106,6 +106,7 @@ func UninstallEdge() string        { return "仅支持 Windows" }
 func InstallEdge() string          { return "仅支持 Windows" }
 func GetWebView2Version() string   { return "未知" }
 func InstallWebView2() string      { return "仅支持 Windows" }
+func GetSafeBootMode() string      { return "normal" }
 func SetSafeBoot(mode string) bool { return false }
 func RebootSystem() bool           { return false }
 func RebootToBios() bool           { return false }
@@ -120,3 +121,56 @@ func RemoveIfeoEntry(exeName string) bool        { return false }
 func GetRunningProcesses() string                { return "[]" }
 func SetDns(code string) bool                    { return false }
 func GetCurrentDns() string                      { return `{"adapter":"","primaryDns":"","secondaryDns":""}` }
+
+func GetCopilotDisabledStatus() bool        { return false }
+func SetCopilotDisabled(disable bool) bool  { return false }
+func GetBackgroundAppsDisabledStatus() bool { return false }
+func SetBackgroundAppsDisabled(d bool) bool { return false }
+func GetHagsStatus() bool                   { return false }
+func SetHags(enable bool) bool              { return false }
+func ClearTempFiles() string                { return "仅支持 Windows" }
+func GetBingSearchDisabledStatus() bool     { return false }
+func SetBingSearchDisabled(d bool) bool     { return false }
+func GetShowFileExtStatus() bool            { return false }
+func SetShowFileExt(show bool) bool         { return false }
+func GetShowHiddenFilesStatus() bool        { return false }
+func SetShowHiddenFiles(show bool) bool     { return false }
+func GetTaskbarAlignLeftStatus() bool       { return false }
+func SetTaskbarAlignLeft(left bool) bool    { return false }
+func GetTaskbarCleanStatus() bool           { return false }
+func SetTaskbarClean(clean bool) bool       { return false }
+func FlushDnsCache() bool                   { return false }
+func ResetWinsock() bool                    { return false }
+func OpenSystemTool(tool string) bool       { return false }
+func GetOpenThisPcStatus() bool             { return false }
+func SetOpenThisPc(enable bool) bool        { return false }
+func GetDisableLockScreenStatus() bool      { return false }
+func SetDisableLockScreen(disable bool) bool { return false }
+func GetDisableMouseAccelStatus() bool      { return false }
+func SetDisableMouseAccel(disable bool) bool { return false }
+func GetPreventSleepStatus() bool            { return false }
+func SetPreventSleep(prevent bool) bool      { return false }
+func GetDisableStickyKeysStatus() bool       { return false }
+func SetDisableStickyKeys(disable bool) bool { return false }
+func GetLongPathsStatus() bool               { return false }
+func SetLongPaths(enable bool) bool          { return false }
+func RebuildIconCache() bool               { return false }
+func GetDesktopThisPcStatus() bool         { return false }
+func SetDesktopThisPc(show bool) bool      { return false }
+func GetHideOneDriveNavStatus() bool       { return false }
+func SetHideOneDriveNav(hide bool) bool    { return false }
+func GetUtcTimeStatus() bool                   { return false }
+func SetUtcTime(enable bool) bool              { return false }
+func GetDisableSilentAppsStatus() bool         { return false }
+func SetDisableSilentApps(disable bool) bool   { return false }
+func GetDisableDeliveryOptStatus() bool        { return false }
+func SetDisableDeliveryOpt(disable bool) bool  { return false }
+func GetUacNoDimStatus() bool                  { return false }
+func SetUacNoDim(noDim bool) bool              { return false }
+func GetNoAutoRebootStatus() bool              { return false }
+func SetNoAutoReboot(enable bool) bool         { return false }
+func GetDisablePowerThrottlingStatus() bool    { return false }
+func SetDisablePowerThrottling(d bool) bool    { return false }
+func HasAmdGpu() bool                          { return false }
+func GetDisableAmdUlpsStatus() bool            { return false }
+func SetDisableAmdUlps(disable bool) bool      { return false }

@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"strings"
 
-	"OptiWin/services"
-	"OptiWin/utils"
+	"WinKit/services"
+	"WinKit/utils"
 )
 
 type App struct {
@@ -31,13 +31,13 @@ func (a *App) OpenLogDir() bool          { return utils.OpenLogDir() }
 const StatusUpToDate = "same"
 
 // githubReleaseAPI GitHub 官方 release 接口
-const githubReleaseAPI = "https://api.github.com/repos/YouRan4/OptiWin/releases/latest"
+const githubReleaseAPI = "https://api.github.com/repos/YouRan4/WinKit/releases/latest"
 
 // githubReleaseMirrors 国内可访问的 GitHub API 镜像（官方源失败时依次回退）
 var githubReleaseMirrors = []string{
-	"https://ghproxy.com/https://api.github.com/repos/YouRan4/OptiWin/releases/latest",
-	"https://gh-proxy.com/https://api.github.com/repos/YouRan4/OptiWin/releases/latest",
-	"https://mirror.ghproxy.com/https://api.github.com/repos/YouRan4/OptiWin/releases/latest",
+	"https://ghproxy.com/https://api.github.com/repos/YouRan4/WinKit/releases/latest",
+	"https://gh-proxy.com/https://api.github.com/repos/YouRan4/WinKit/releases/latest",
+	"https://mirror.ghproxy.com/https://api.github.com/repos/YouRan4/WinKit/releases/latest",
 }
 
 func (a *App) CheckUpdate() string {
@@ -73,7 +73,7 @@ func fetchRelease(url string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("构造请求失败: %w", err)
 	}
-	req.Header.Set("User-Agent", "OptiWin/1.0")
+	req.Header.Set("User-Agent", "WinKit/1.0")
 	req.Header.Set("Accept", "application/vnd.github.v3+json")
 
 	resp, err := client.Do(req)
@@ -277,6 +277,7 @@ func (a *App) GetWebView2Version() string { return services.GetWebView2Version()
 func (a *App) InstallWebView2() string    { return services.InstallWebView2() }
 
 // --- 安全模式 & 重启 ---
+func (a *App) GetSafeBootMode() string      { return services.GetSafeBootMode() }
 func (a *App) SetSafeBoot(mode string) bool { return services.SetSafeBoot(mode) }
 func (a *App) RebootSystem() bool           { return services.RebootSystem() }
 func (a *App) RebootToBios() bool           { return services.RebootToBios() }
@@ -307,3 +308,57 @@ func (a *App) RemoveIfeoEntry(exeName string) bool { return services.RemoveIfeoE
 func (a *App) GetRunningProcesses() string         { return services.GetRunningProcesses() }
 func (a *App) SetDns(code string) bool             { return services.SetDns(code) }
 func (a *App) GetCurrentDns() string               { return services.GetCurrentDns() }
+
+// --- 扩展功能 ---
+func (a *App) GetCopilotDisabledStatus() bool        { return services.GetCopilotDisabledStatus() }
+func (a *App) SetCopilotDisabled(disable bool) bool  { return services.SetCopilotDisabled(disable) }
+func (a *App) GetBackgroundAppsDisabledStatus() bool { return services.GetBackgroundAppsDisabledStatus() }
+func (a *App) SetBackgroundAppsDisabled(d bool) bool { return services.SetBackgroundAppsDisabled(d) }
+func (a *App) GetHagsStatus() bool                   { return services.GetHagsStatus() }
+func (a *App) SetHags(enable bool) bool              { return services.SetHags(enable) }
+func (a *App) ClearTempFiles() string                { return services.ClearTempFiles() }
+func (a *App) GetBingSearchDisabledStatus() bool     { return services.GetBingSearchDisabledStatus() }
+func (a *App) SetBingSearchDisabled(d bool) bool     { return services.SetBingSearchDisabled(d) }
+func (a *App) GetShowFileExtStatus() bool            { return services.GetShowFileExtStatus() }
+func (a *App) SetShowFileExt(show bool) bool         { return services.SetShowFileExt(show) }
+func (a *App) GetShowHiddenFilesStatus() bool        { return services.GetShowHiddenFilesStatus() }
+func (a *App) SetShowHiddenFiles(show bool) bool     { return services.SetShowHiddenFiles(show) }
+func (a *App) GetTaskbarAlignLeftStatus() bool       { return services.GetTaskbarAlignLeftStatus() }
+func (a *App) SetTaskbarAlignLeft(left bool) bool    { return services.SetTaskbarAlignLeft(left) }
+func (a *App) GetTaskbarCleanStatus() bool           { return services.GetTaskbarCleanStatus() }
+func (a *App) SetTaskbarClean(clean bool) bool       { return services.SetTaskbarClean(clean) }
+func (a *App) FlushDnsCache() bool                   { return services.FlushDnsCache() }
+func (a *App) ResetWinsock() bool                    { return services.ResetWinsock() }
+func (a *App) OpenSystemTool(tool string) bool        { return services.OpenSystemTool(tool) }
+func (a *App) GetOpenThisPcStatus() bool              { return services.GetOpenThisPcStatus() }
+func (a *App) SetOpenThisPc(enable bool) bool         { return services.SetOpenThisPc(enable) }
+func (a *App) GetDisableLockScreenStatus() bool       { return services.GetDisableLockScreenStatus() }
+func (a *App) SetDisableLockScreen(disable bool) bool { return services.SetDisableLockScreen(disable) }
+func (a *App) GetDisableMouseAccelStatus() bool       { return services.GetDisableMouseAccelStatus() }
+func (a *App) SetDisableMouseAccel(disable bool) bool { return services.SetDisableMouseAccel(disable) }
+func (a *App) GetPreventSleepStatus() bool             { return services.GetPreventSleepStatus() }
+func (a *App) SetPreventSleep(prevent bool) bool       { return services.SetPreventSleep(prevent) }
+func (a *App) GetDisableStickyKeysStatus() bool        { return services.GetDisableStickyKeysStatus() }
+func (a *App) SetDisableStickyKeys(disable bool) bool  { return services.SetDisableStickyKeys(disable) }
+func (a *App) GetLongPathsStatus() bool                { return services.GetLongPathsStatus() }
+func (a *App) SetLongPaths(enable bool) bool           { return services.SetLongPaths(enable) }
+func (a *App) RebuildIconCache() bool            { return services.RebuildIconCache() }
+func (a *App) GetDesktopThisPcStatus() bool      { return services.GetDesktopThisPcStatus() }
+func (a *App) SetDesktopThisPc(show bool) bool   { return services.SetDesktopThisPc(show) }
+func (a *App) GetHideOneDriveNavStatus() bool    { return services.GetHideOneDriveNavStatus() }
+func (a *App) SetHideOneDriveNav(hide bool) bool { return services.SetHideOneDriveNav(hide) }
+func (a *App) GetUtcTimeStatus() bool                  { return services.GetUtcTimeStatus() }
+func (a *App) SetUtcTime(enable bool) bool             { return services.SetUtcTime(enable) }
+func (a *App) GetDisableSilentAppsStatus() bool        { return services.GetDisableSilentAppsStatus() }
+func (a *App) SetDisableSilentApps(disable bool) bool  { return services.SetDisableSilentApps(disable) }
+func (a *App) GetDisableDeliveryOptStatus() bool       { return services.GetDisableDeliveryOptStatus() }
+func (a *App) SetDisableDeliveryOpt(disable bool) bool { return services.SetDisableDeliveryOpt(disable) }
+func (a *App) GetUacNoDimStatus() bool                 { return services.GetUacNoDimStatus() }
+func (a *App) SetUacNoDim(noDim bool) bool             { return services.SetUacNoDim(noDim) }
+func (a *App) GetNoAutoRebootStatus() bool             { return services.GetNoAutoRebootStatus() }
+func (a *App) SetNoAutoReboot(enable bool) bool        { return services.SetNoAutoReboot(enable) }
+func (a *App) GetDisablePowerThrottlingStatus() bool   { return services.GetDisablePowerThrottlingStatus() }
+func (a *App) SetDisablePowerThrottling(d bool) bool   { return services.SetDisablePowerThrottling(d) }
+func (a *App) HasAmdGpu() bool                         { return services.HasAmdGpu() }
+func (a *App) GetDisableAmdUlpsStatus() bool           { return services.GetDisableAmdUlpsStatus() }
+func (a *App) SetDisableAmdUlps(disable bool) bool     { return services.SetDisableAmdUlps(disable) }

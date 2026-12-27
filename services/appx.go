@@ -3,7 +3,7 @@
 package services
 
 import (
-	"OptiWin/utils"
+	"WinKit/utils"
 	"os/exec"
 	"strings"
 )
@@ -14,7 +14,7 @@ chcp 65001 >$null
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $OutputEncoding = [System.Text.Encoding]::UTF8
 
-Get-AppxPackage | ForEach-Object {
+Get-AppxPackage | Where-Object { -not $_.IsFramework } | ForEach-Object {
     $displayName = ""
 
     try {
@@ -24,42 +24,32 @@ Get-AppxPackage | ForEach-Object {
         }
     } catch {}
 
-    if (-not $displayName) {
+    # 同一包只读取一次 manifest 复用，避免重复 IO 和解析开销
+    if (-not $displayName -or $displayName.StartsWith("ms-resource:")) {
+        $manifest = $null
         try {
             $manifest = Get-AppxPackageManifest -Package $_.PackageFullName -ErrorAction Stop
-            if ($manifest.Package.Properties.DisplayName) {
-                $displayName = $manifest.Package.Properties.DisplayName
-            }
         } catch {}
-    }
 
-    if (-not $displayName -or $displayName.StartsWith("ms-resource:")) {
-        try {
-            $manifest = Get-AppxPackageManifest -Package $_.PackageFullName -ErrorAction Stop
-            $resources = $manifest.Package.Resources
-            if ($resources) {
-                $lang = [System.Globalization.CultureInfo]::CurrentUICulture.Name
-                $resource = $resources | Where-Object { $_.Language -eq $lang } | Select-Object -First 1
-                if (-not $resource) {
-                    $resource = $resources | Where-Object { $_.Language -eq "" } | Select-Object -First 1
-                }
-                if ($resource -and $resource.DisplayName -and -not $resource.DisplayName.StartsWith("ms-resource:")) {
-                    $displayName = $resource.DisplayName
+        if ($manifest) {
+            $propName = $manifest.Package.Properties.DisplayName
+            if ($propName -and -not $propName.StartsWith("ms-resource:")) {
+                $displayName = $propName
+            }
+            if (-not $displayName -or $displayName.StartsWith("ms-resource:")) {
+                $resources = $manifest.Package.Resources
+                if ($resources) {
+                    $lang = [System.Globalization.CultureInfo]::CurrentUICulture.Name
+                    $resource = $resources | Where-Object { $_.Language -eq $lang } | Select-Object -First 1
+                    if (-not $resource) {
+                        $resource = $resources | Where-Object { $_.Language -eq "" } | Select-Object -First 1
+                    }
+                    if ($resource -and $resource.DisplayName -and -not $resource.DisplayName.StartsWith("ms-resource:")) {
+                        $displayName = $resource.DisplayName
+                    }
                 }
             }
-        } catch {}
-    }
-
-    if (-not $displayName -or $displayName.StartsWith("ms-resource:")) {
-        try {
-            $manifestPath = Join-Path $_.InstallLocation "AppxManifest.xml"
-            if (Test-Path $manifestPath) {
-                [xml]$xml = Get-Content $manifestPath -ErrorAction Stop
-                if ($xml.Package.Properties.DisplayName) {
-                    $displayName = $xml.Package.Properties.DisplayName
-                }
-            }
-        } catch {}
+        }
     }
 
     if (-not $displayName -or $displayName.StartsWith("ms-resource:")) {
@@ -68,7 +58,7 @@ Get-AppxPackage | ForEach-Object {
 
     # 判断类型：用户应用或系统应用
     $pkgType = "user"
-    if ($_.IsFramework -or $_.Name -match "^(Microsoft\.|Windows\.|WindowsCore\.)" -or $_.SignatureKind -eq "System") {
+    if ($_.Name -match "^(Microsoft\.|Windows\.|WindowsCore\.)" -or $_.SignatureKind -eq "System") {
         $pkgType = "system"
     }
 
@@ -78,6 +68,7 @@ Get-AppxPackage | ForEach-Object {
         Version         = [string]$_.Version
         DisplayName     = $displayName
         Type            = $pkgType
+        NonRemovable    = [bool]$_.NonRemovable
     }
 } | ConvertTo-Json -Compress
 `

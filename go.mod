@@ -1,4 +1,4 @@
-module OptiWin
+module WinKit
 
 go 1.25.0
 

@@ -3,12 +3,14 @@
 package services
 
 import (
-	"OptiWin/utils"
+	"WinKit/utils"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os/exec"
 	"strings"
+	"sync"
+	"time"
 
 	"golang.org/x/sys/windows/registry"
 )
@@ -29,7 +31,7 @@ var realtimeProtectionValues = []string{
 	"DisableIntrusionPreventionSystem", // 入侵防护系统
 }
 
-// setRealtimeProtection 禁用/恢复实时保护（写/删全部组策略键 + DisableAntiSpyware）
+// setRealtimeProtection 禁用/恢复实时保护（写/删全部组策略键 + DisableAntiSpyware + Set-MpPreference 即时生效）
 // DisableAntiSpyware 触发"由管理员管理"横幅；必须在 TP 关闭后执行，TP 开启时引擎会忽略策略
 func setRealtimeProtection(disable bool) bool {
 	path := defenderPolicyPath
@@ -43,6 +45,8 @@ func setRealtimeProtection(disable bool) bool {
 				return false
 			}
 		}
+		setMpRealtimeMonitoring(true)
+		invalidateMpStatusCache()
 		return true
 	}
 	if utils.RegDeleteValueE(registry.LOCAL_MACHINE, path, "DisableAntiSpyware") != nil {
@@ -53,29 +57,73 @@ func setRealtimeProtection(disable bool) bool {
 			return false
 		}
 	}
+	setMpRealtimeMonitoring(false)
+	invalidateMpStatusCache()
 	return true
 }
 
-// getMpStatus 查询 Get-MpComputerStatus 的指定布尔属性
-func getMpStatus(prop string) bool {
+// setMpRealtimeMonitoring 辅助调用 Set-MpPreference 让实时保护开关即时生效（新版 Win10/11 仅写策略可能延迟）
+// 忽略错误以免精简版/无 Defender 系统误报失败
+func setMpRealtimeMonitoring(disable bool) {
+	val := "$false"
+	if disable {
+		val = "$true"
+	}
 	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive",
-		"-Command", "(Get-MpComputerStatus)."+prop)
+		"-Command", "Set-MpPreference -DisableRealtimeMonitoring "+val)
+	utils.HideWindow(cmd)
+	_ = cmd.Run()
+}
+
+type mpStatusSnapshot struct {
+	IsTamperProtected         bool `json:"IsTamperProtected"`
+	RealTimeProtectionEnabled bool `json:"RealTimeProtectionEnabled"`
+}
+
+var (
+	mpStatusMu    sync.Mutex
+	mpStatusCache mpStatusSnapshot
+	mpStatusAt    time.Time
+)
+
+func invalidateMpStatusCache() {
+	mpStatusMu.Lock()
+	mpStatusAt = time.Time{}
+	mpStatusMu.Unlock()
+}
+
+// getMpStatusSnapshot 合并一次 PowerShell 调用获取 Defender 运行态，带短时缓存避免并发重复启动 PowerShell
+func getMpStatusSnapshot() mpStatusSnapshot {
+	mpStatusMu.Lock()
+	defer mpStatusMu.Unlock()
+
+	if time.Since(mpStatusAt) < 2*time.Second {
+		return mpStatusCache
+	}
+	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive",
+		"-Command", "Get-MpComputerStatus | Select-Object IsTamperProtected,RealTimeProtectionEnabled | ConvertTo-Json -Compress")
 	utils.HideWindow(cmd)
 	out, err := cmd.Output()
 	if err != nil {
-		return false
+		return mpStatusSnapshot{}
 	}
-	return strings.TrimSpace(string(out)) == "True"
+	var snap mpStatusSnapshot
+	if err := json.Unmarshal([]byte(strings.TrimSpace(string(out))), &snap); err != nil {
+		return mpStatusSnapshot{}
+	}
+	mpStatusCache = snap
+	mpStatusAt = time.Now()
+	return snap
 }
 
 // GetTamperProtectionStatus 篡改防护是否开启（开启时需先关闭才能禁实时保护）
 func GetTamperProtectionStatus() bool {
-	return getMpStatus("IsTamperProtected")
+	return getMpStatusSnapshot().IsTamperProtected
 }
 
 // GetRealtimeProtectionEnabled 实时保护是否运行中
 func GetRealtimeProtectionEnabled() bool {
-	return getMpStatus("RealTimeProtectionEnabled")
+	return getMpStatusSnapshot().RealTimeProtectionEnabled
 }
 
 // OpenWindowsSecurity 打开安全中心篡改防护设置页
@@ -86,9 +134,12 @@ func OpenWindowsSecurity() bool {
 	return cmd.Start() == nil
 }
 
-// GetCoreServicesDisabled 实时保护是否已禁用（DisableAntiSpyware 存在且=1）
+// GetCoreServicesDisabled 实时保护是否已禁用（兼容新版 Win11 自动清理 DisableAntiSpyware 的情况）
 func GetCoreServicesDisabled() bool {
-	v, err := utils.RegReadDWord(registry.LOCAL_MACHINE, defenderPolicyPath, "DisableAntiSpyware")
+	if v, err := utils.RegReadDWord(registry.LOCAL_MACHINE, defenderPolicyPath, "DisableAntiSpyware"); err == nil && v == 1 {
+		return true
+	}
+	v, err := utils.RegReadDWord(registry.LOCAL_MACHINE, realtimeScanPolicyPath, "DisableRealtimeMonitoring")
 	return err == nil && v == 1
 }
 

@@ -3,7 +3,7 @@
 package services
 
 import (
-	"OptiWin/utils"
+	"WinKit/utils"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
