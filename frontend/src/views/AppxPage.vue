@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NButton, NModal, NInput } from 'naive-ui'
-import { Package, Search, RefreshCw } from 'lucide-vue-next'
+import MdModal from '../components/MdModal.vue'
+import MdIcon from '../components/MdIcon.vue'
 import WaitModal from '../components/WaitModal.vue'
 import { useNotify } from '../composables/useNotify'
 import { ListAppxPackages, UninstallAppx } from '../../wailsjs/go/main/App'
@@ -21,12 +21,13 @@ interface AppxPackage {
   Version: string
   DisplayName: string
   Type: string
+  NonRemovable?: boolean
 }
 
 const packages = ref<AppxPackage[]>([])
 const showUninstallModal = ref(false)
 const uninstallTarget = ref<AppxPackage | null>(null)
-const expandUserApps = ref(false)
+const expandUserApps = ref(true)
 const expandSystemApps = ref(false)
 
 const filteredUserApps = computed(() => {
@@ -49,6 +50,13 @@ const filteredSystemApps = computed(() => {
     p.DisplayName.toLowerCase().includes(q) ||
     p.PackageFullName.toLowerCase().includes(q)
   )
+})
+
+watch(searchText, val => {
+  if (val.trim()) {
+    if (filteredUserApps.value.length > 0) expandUserApps.value = true
+    if (filteredSystemApps.value.length > 0) expandSystemApps.value = true
+  }
 })
 
 onMounted(async () => {
@@ -105,105 +113,134 @@ async function doUninstall() {
         <span class="header-title">{{ i18n('appx.title') }}</span>
       </div>
       <div class="setting-row">
-        <Package :size="18" class="row-icon" />
+        <MdIcon name="deployed_code" :size="20" class="row-icon" />
         <div style="flex:1">
           <div class="row-label">{{ i18n('appx.desc') }}</div>
         </div>
-        <n-button size="small" :loading="loading" @click="loadPackages">
-          <template #icon><RefreshCw :size="14" /></template>
+        <md-filled-tonal-button :disabled="loading" @click="loadPackages">
+          <MdIcon slot="icon" name="refresh" :size="18" :class="{ spinning: loading }" />
           {{ i18n('appx.refresh') }}
-        </n-button>
+        </md-filled-tonal-button>
       </div>
-    </div>
-
-    <div class="setting-card">
-      <div class="setting-row" style="padding: 8px 12px">
-        <n-input
-          v-model:value="searchText"
+      <div class="setting-row">
+        <md-outlined-text-field
+          style="width: 100%"
+          :value="searchText"
           :placeholder="i18n('appx.search')"
-          clearable
-          size="small"
+          @input="searchText = ($event.target as any).value"
         >
-          <template #prefix><Search :size="14" /></template>
-        </n-input>
+          <MdIcon slot="leading-icon" name="search" :size="20" />
+        </md-outlined-text-field>
       </div>
     </div>
 
     <div class="setting-card">
       <div class="setting-row" style="cursor:pointer" @click="expandUserApps = !expandUserApps">
-        <span class="header-title">{{ i18n('appx.userApps') }}</span>
+        <span class="row-label" style="font-size:15px">{{ i18n('appx.userApps') }}</span>
         <span style="flex:1"></span>
-        <span style="font-size:12px; color:var(--text2); margin-right:8px">
-          {{ filteredUserApps.length }}
-        </span>
-        <span style="font-size:12px; color:var(--text2); transition:transform 0.2s" :style="{ transform: expandUserApps ? 'rotate(90deg)' : 'rotate(0deg)' }">▶</span>
+        <span class="count-chip">{{ filteredUserApps.length }}</span>
+        <span class="expand-arrow" :class="{ open: expandUserApps }">▶</span>
       </div>
-      <div v-if="expandUserApps" style="max-height: 40vh; overflow-y: auto">
+      <div v-if="expandUserApps && loading" class="setting-row" style="justify-content:center; gap:10px; color:var(--md-sys-color-on-surface-variant)">
+        <md-circular-progress indeterminate style="--md-circular-progress-size: 20px" />
+        <span>{{ i18n('appx.loading') }}</span>
+      </div>
+      <div v-if="expandUserApps && !loading" class="appx-scroll">
         <div v-for="pkg in filteredUserApps" :key="pkg.PackageFullName" class="setting-row">
           <div style="flex:1; min-width:0">
-            <div class="row-label" style="font-weight:500">{{ pkg.DisplayName }}</div>
-            <div class="row-desc" style="font-family:monospace; font-size:11px">{{ pkg.Name }}</div>
+            <div class="row-label">{{ pkg.DisplayName }}</div>
+            <div class="row-desc" style="font-family:monospace; font-size:11.5px">{{ pkg.Name }}</div>
           </div>
-          <div style="flex-shrink:0; width:80px; text-align:right">
-            <div style="font-size:12px; color:var(--text2)">{{ pkg.Version }}</div>
-          </div>
-          <div style="flex-shrink:0">
-            <n-button size="small" @click.stop="confirmUninstall(pkg)">
-              {{ i18n('appx.uninstall') }}
-            </n-button>
-          </div>
+          <div class="pkg-ver">{{ pkg.Version }}</div>
+          <md-outlined-button :disabled="pkg.NonRemovable" @click.stop="confirmUninstall(pkg)">
+            {{ i18n('appx.uninstall') }}
+          </md-outlined-button>
         </div>
       </div>
-      <div v-if="expandUserApps && !loading && filteredUserApps.length === 0" class="setting-row" style="justify-content:center; color:var(--text2)">
+      <div v-if="expandUserApps && !loading && filteredUserApps.length === 0" class="setting-row" style="justify-content:center; color:var(--md-sys-color-on-surface-variant)">
         {{ i18n('appx.noResults') }}
       </div>
     </div>
 
     <div class="setting-card">
       <div class="setting-row" style="cursor:pointer" @click="expandSystemApps = !expandSystemApps">
-        <span class="header-title">{{ i18n('appx.systemApps') }}</span>
+        <span class="row-label" style="font-size:15px">{{ i18n('appx.systemApps') }}</span>
         <span style="flex:1"></span>
-        <span style="font-size:12px; color:var(--text2); margin-right:8px">
-          {{ filteredSystemApps.length }}
-        </span>
-        <span style="font-size:12px; color:var(--text2); transition:transform 0.2s" :style="{ transform: expandSystemApps ? 'rotate(90deg)' : 'rotate(0deg)' }">▶</span>
+        <span class="count-chip">{{ filteredSystemApps.length }}</span>
+        <span class="expand-arrow" :class="{ open: expandSystemApps }">▶</span>
       </div>
-      <div v-if="expandSystemApps" style="max-height: 40vh; overflow-y: auto">
+      <div v-if="expandSystemApps && loading" class="setting-row" style="justify-content:center; gap:10px; color:var(--md-sys-color-on-surface-variant)">
+        <md-circular-progress indeterminate style="--md-circular-progress-size: 20px" />
+        <span>{{ i18n('appx.loading') }}</span>
+      </div>
+      <div v-if="expandSystemApps && !loading" class="appx-scroll">
         <div v-for="pkg in filteredSystemApps" :key="pkg.PackageFullName" class="setting-row">
           <div style="flex:1; min-width:0">
-            <div class="row-label" style="font-weight:500">{{ pkg.DisplayName }}</div>
-            <div class="row-desc" style="font-family:monospace; font-size:11px">{{ pkg.Name }}</div>
+            <div class="row-label">{{ pkg.DisplayName }}</div>
+            <div class="row-desc" style="font-family:monospace; font-size:11.5px">{{ pkg.Name }}</div>
           </div>
-          <div style="flex-shrink:0; width:80px; text-align:right">
-            <div style="font-size:12px; color:var(--text2)">{{ pkg.Version }}</div>
-          </div>
-          <div style="flex-shrink:0">
-            <n-button size="small" @click.stop="confirmUninstall(pkg)">
-              {{ i18n('appx.uninstall') }}
-            </n-button>
-          </div>
+          <div class="pkg-ver">{{ pkg.Version }}</div>
+          <md-outlined-button :disabled="pkg.NonRemovable" @click.stop="confirmUninstall(pkg)">
+            {{ i18n('appx.uninstall') }}
+          </md-outlined-button>
         </div>
       </div>
-      <div v-if="expandSystemApps && !loading && filteredSystemApps.length === 0" class="setting-row" style="justify-content:center; color:var(--text2)">
+      <div v-if="expandSystemApps && !loading && filteredSystemApps.length === 0" class="setting-row" style="justify-content:center; color:var(--md-sys-color-on-surface-variant)">
         {{ i18n('appx.noResults') }}
       </div>
     </div>
 
-    <n-modal v-model:show="showUninstallModal" preset="card" :title="i18n('appx.uninstallConfirm')"
-      style="width: 440px" :bordered="false">
-      <div style="margin-bottom:12px; color:var(--text2)">
+    <MdModal v-model:show="showUninstallModal" :title="i18n('appx.uninstallConfirm')" width="440px">
+      <div style="margin-bottom:12px; color:var(--md-sys-color-on-surface-variant)">
         {{ i18n('appx.uninstallDesc') }}
       </div>
-      <div v-if="uninstallTarget" style="padding:8px 12px; background:var(--section-bg); border-radius:6px">
+      <div v-if="uninstallTarget" style="padding:10px 14px; background:var(--md-sys-color-surface-container-low); border-radius:12px">
         <div style="font-weight:500">{{ uninstallTarget.DisplayName }}</div>
-        <div style="font-size:12px; color:var(--text2); font-family:monospace">{{ uninstallTarget.Name }}</div>
+        <div style="font-size:12px; color:var(--md-sys-color-on-surface-variant); font-family:monospace">{{ uninstallTarget.Name }}</div>
       </div>
       <template #footer>
         <div style="display:flex; justify-content:flex-end; gap:8px">
-          <n-button @click="showUninstallModal = false">{{ i18n('appx.cancel') }}</n-button>
-          <n-button @click="doUninstall">{{ i18n('appx.confirm') }}</n-button>
+          <md-text-button @click="showUninstallModal = false">{{ i18n('appx.cancel') }}</md-text-button>
+          <md-filled-button @click="doUninstall">{{ i18n('appx.confirm') }}</md-filled-button>
         </div>
       </template>
-    </n-modal>
+    </MdModal>
   </div>
 </template>
+
+<style scoped>
+.count-chip {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.expand-arrow {
+  font-size: 11px;
+  color: var(--md-sys-color-on-surface-variant);
+  transition: transform 0.2s ease;
+}
+.expand-arrow.open {
+  transform: rotate(90deg);
+}
+.appx-scroll {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.pkg-ver {
+  flex-shrink: 0;
+  width: 96px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.spinning {
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+</style>

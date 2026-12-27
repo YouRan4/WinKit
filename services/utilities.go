@@ -3,7 +3,7 @@
 package services
 
 import (
-	"OptiWin/utils"
+	"WinKit/utils"
 	"errors"
 	"fmt"
 	"io"
@@ -276,6 +276,11 @@ func safebootMode() string {
 }
 
 // SetSafeBoot 设置下次启动进入安全模式；写完后回读 bcdedit 确认，避免“以为设了实际没设”
+// GetSafeBootMode 返回当前 BCD 启动模式："normal" / "minimal" / "network"
+func GetSafeBootMode() string {
+	return safebootMode()
+}
+
 func SetSafeBoot(mode string) bool {
 	// 先清掉旧值；不存在时 bcdedit 会返回非 0，这是正常情况，以回读结果为准
 	utils.RunHide("bcdedit", "/deletevalue", "{current}", "safeboot")

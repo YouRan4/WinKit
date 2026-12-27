@@ -7,6 +7,8 @@ export function CheckUpdate():Promise<string>;
 
 export function ClearShaderCache():Promise<string>;
 
+export function ClearTempFiles():Promise<string>;
+
 export function DisableCState():Promise<boolean>;
 
 export function DisableCoreServices():Promise<boolean>;
@@ -79,13 +81,37 @@ export function EnableWidgets():Promise<boolean>;
 
 export function EnableWindowedOptimization():Promise<boolean>;
 
+export function FlushDnsCache():Promise<boolean>;
+
+export function GetBackgroundAppsDisabledStatus():Promise<boolean>;
+
+export function GetBingSearchDisabledStatus():Promise<boolean>;
+
 export function GetCStateStatus():Promise<boolean>;
+
+export function GetCopilotDisabledStatus():Promise<boolean>;
 
 export function GetCoreServicesDisabled():Promise<boolean>;
 
 export function GetCurrentDns():Promise<string>;
 
 export function GetCurrentVersion():Promise<string>;
+
+export function GetDesktopThisPcStatus():Promise<boolean>;
+
+export function GetDisableAmdUlpsStatus():Promise<boolean>;
+
+export function GetDisableDeliveryOptStatus():Promise<boolean>;
+
+export function GetDisableLockScreenStatus():Promise<boolean>;
+
+export function GetDisableMouseAccelStatus():Promise<boolean>;
+
+export function GetDisablePowerThrottlingStatus():Promise<boolean>;
+
+export function GetDisableSilentAppsStatus():Promise<boolean>;
+
+export function GetDisableStickyKeysStatus():Promise<boolean>;
 
 export function GetDriverUpdatesStatus():Promise<boolean>;
 
@@ -99,9 +125,15 @@ export function GetFastStartupStatus():Promise<boolean>;
 
 export function GetFullscreenOptimizationStatus():Promise<boolean>;
 
+export function GetHagsStatus():Promise<boolean>;
+
 export function GetHibernateStatus():Promise<boolean>;
 
+export function GetHideOneDriveNavStatus():Promise<boolean>;
+
 export function GetLegacyBalloonStatus():Promise<boolean>;
+
+export function GetLongPathsStatus():Promise<boolean>;
 
 export function GetMemoryCompressionStatus():Promise<boolean>;
 
@@ -111,13 +143,19 @@ export function GetMpoStatus():Promise<boolean>;
 
 export function GetNewContextMenuStatus():Promise<boolean>;
 
+export function GetNoAutoRebootStatus():Promise<boolean>;
+
 export function GetNotificationStatus():Promise<string>;
 
 export function GetOldTaskManagerStatus():Promise<boolean>;
 
+export function GetOpenThisPcStatus():Promise<boolean>;
+
 export function GetPauseUpdatesStatus():Promise<boolean>;
 
 export function GetPhotoViewerStatus():Promise<boolean>;
+
+export function GetPreventSleepStatus():Promise<boolean>;
 
 export function GetProxyInfo():Promise<string>;
 
@@ -131,6 +169,12 @@ export function GetRemoveShortcutTextStatus():Promise<boolean>;
 
 export function GetRunningProcesses():Promise<string>;
 
+export function GetSafeBootMode():Promise<string>;
+
+export function GetShowFileExtStatus():Promise<boolean>;
+
+export function GetShowHiddenFilesStatus():Promise<boolean>;
+
 export function GetSuperfetchStatus():Promise<boolean>;
 
 export function GetSystemAccentColor():Promise<string>;
@@ -139,11 +183,19 @@ export function GetSystemInfo():Promise<string>;
 
 export function GetTamperProtectionStatus():Promise<boolean>;
 
+export function GetTaskbarAlignLeftStatus():Promise<boolean>;
+
+export function GetTaskbarCleanStatus():Promise<boolean>;
+
+export function GetUacNoDimStatus():Promise<boolean>;
+
 export function GetUacStatus():Promise<boolean>;
 
 export function GetUltimatePerformanceStatus():Promise<boolean>;
 
 export function GetUpdateChannel():Promise<string>;
+
+export function GetUtcTimeStatus():Promise<boolean>;
 
 export function GetVbsStatus():Promise<boolean>;
 
@@ -154,6 +206,8 @@ export function GetWebView2Version():Promise<string>;
 export function GetWidgetsStatus():Promise<boolean>;
 
 export function GetWindowedOptimizationStatus():Promise<boolean>;
+
+export function HasAmdGpu():Promise<boolean>;
 
 export function InstallEdge():Promise<string>;
 
@@ -169,19 +223,47 @@ export function LogDir():Promise<string>;
 
 export function OpenLogDir():Promise<boolean>;
 
+export function OpenSystemTool(arg1:string):Promise<boolean>;
+
 export function OpenWindowsSecurity():Promise<boolean>;
 
 export function RebootSystem():Promise<boolean>;
 
 export function RebootToBios():Promise<boolean>;
 
+export function RebuildIconCache():Promise<boolean>;
+
 export function RemoveGameBar():Promise<boolean>;
 
 export function RemoveIfeoEntry(arg1:string):Promise<boolean>;
 
+export function ResetWinsock():Promise<boolean>;
+
 export function RestartExplorer():Promise<string>;
 
 export function RestoreGameBar():Promise<boolean>;
+
+export function SetBackgroundAppsDisabled(arg1:boolean):Promise<boolean>;
+
+export function SetBingSearchDisabled(arg1:boolean):Promise<boolean>;
+
+export function SetCopilotDisabled(arg1:boolean):Promise<boolean>;
+
+export function SetDesktopThisPc(arg1:boolean):Promise<boolean>;
+
+export function SetDisableAmdUlps(arg1:boolean):Promise<boolean>;
+
+export function SetDisableDeliveryOpt(arg1:boolean):Promise<boolean>;
+
+export function SetDisableLockScreen(arg1:boolean):Promise<boolean>;
+
+export function SetDisableMouseAccel(arg1:boolean):Promise<boolean>;
+
+export function SetDisablePowerThrottling(arg1:boolean):Promise<boolean>;
+
+export function SetDisableSilentApps(arg1:boolean):Promise<boolean>;
+
+export function SetDisableStickyKeys(arg1:boolean):Promise<boolean>;
 
 export function SetDns(arg1:string):Promise<boolean>;
 
@@ -191,13 +273,25 @@ export function SetExplorerGallery(arg1:boolean):Promise<boolean>;
 
 export function SetExplorerHome(arg1:boolean):Promise<boolean>;
 
+export function SetHags(arg1:boolean):Promise<boolean>;
+
+export function SetHideOneDriveNav(arg1:boolean):Promise<boolean>;
+
 export function SetLegacyBalloon(arg1:boolean):Promise<boolean>;
 
+export function SetLongPaths(arg1:boolean):Promise<boolean>;
+
 export function SetNewContextMenu(arg1:boolean):Promise<boolean>;
+
+export function SetNoAutoReboot(arg1:boolean):Promise<boolean>;
 
 export function SetNotificationMode(arg1:string):Promise<boolean>;
 
 export function SetOldTaskManager(arg1:boolean):Promise<boolean>;
+
+export function SetOpenThisPc(arg1:boolean):Promise<boolean>;
+
+export function SetPreventSleep(arg1:boolean):Promise<boolean>;
 
 export function SetRemoveShield(arg1:boolean):Promise<boolean>;
 
@@ -207,7 +301,19 @@ export function SetRemoveShortcutText(arg1:boolean):Promise<boolean>;
 
 export function SetSafeBoot(arg1:string):Promise<boolean>;
 
+export function SetShowFileExt(arg1:boolean):Promise<boolean>;
+
+export function SetShowHiddenFiles(arg1:boolean):Promise<boolean>;
+
+export function SetTaskbarAlignLeft(arg1:boolean):Promise<boolean>;
+
+export function SetTaskbarClean(arg1:boolean):Promise<boolean>;
+
+export function SetUacNoDim(arg1:boolean):Promise<boolean>;
+
 export function SetUpdateChannel(arg1:string):Promise<boolean>;
+
+export function SetUtcTime(arg1:boolean):Promise<boolean>;
 
 export function UninstallAppx(arg1:string):Promise<boolean>;
 

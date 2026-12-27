@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { NSpin } from 'naive-ui'
 defineProps<{ show: boolean; text: string }>()
 </script>
 
@@ -8,7 +7,7 @@ defineProps<{ show: boolean; text: string }>()
     <Transition name="modal">
       <div v-if="show" class="wait-overlay">
         <div class="wait-modal">
-          <n-spin size="large" />
+          <md-circular-progress indeterminate />
           <div class="wait-text">{{ text }}</div>
         </div>
       </div>
@@ -18,25 +17,43 @@ defineProps<{ show: boolean; text: string }>()
 
 <style scoped>
 .wait-overlay {
-  position: fixed; inset: 0; z-index: 9999;
-  background: rgba(0,0,0,0.5);
-  display: flex; align-items: center; justify-content: center;
-  backdrop-filter: blur(4px);
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(6px);
 }
+
 .wait-modal {
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 48px 56px;
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 28px;
+  padding: 40px 52px;
   text-align: center;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
-  min-width: 320px;
-  display: flex; flex-direction: column; align-items: center; gap: 24px;
+  box-shadow: var(--md-elevation-3);
+  min-width: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
 }
-.wait-text { font-size: 16px; font-weight: 600; }
 
-.modal-enter-active, .modal-leave-active { transition: opacity 0.25s ease; }
-.modal-enter-from, .modal-leave-to { opacity: 0; }
+.wait-text {
+  font-family: var(--md-ref-typeface-brand);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+}
 
-.n-spin .n-spin-body { --n-color: var(--spinner-color); }
+.modal-enter-active,
+.modal-leave-active {
+  transition: opacity 0.22s ease;
+}
+.modal-enter-from,
+.modal-leave-to {
+  opacity: 0;
+}
 </style>

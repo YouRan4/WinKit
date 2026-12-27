@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 )
 
-const appDirName = "OptiWin"
+const appDirName = "WinKit"
 
 func AppDataDir() string {
 	dir, err := os.UserCacheDir()

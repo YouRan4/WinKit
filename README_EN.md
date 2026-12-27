@@ -1,66 +1,100 @@
-# OptiWin
+# WinKit
 
 <p align="center">
-  <img src="frontend/src/assets/logo.png" width="128" height="128" alt="OptiWin Logo">
-</p>
-
-<p align="center" style="font-size:14px;color:rgba(255,255,255,0.4)">
-  🌐 <a href="README.md">中文</a> | English
+  <img src="frontend/src/assets/logo.png" width="128" height="128" alt="WinKit Logo">
 </p>
 
 <p align="center">
-  A Windows system optimization toolkit
+  A lightweight, modern <strong>Material Design 3</strong> Windows 10 / 11 system tuning and management toolkit.
 </p>
 
-## Design Philosophy
+<p align="center">
+  <a href="README.md">简体中文</a> · <a href="https://github.com/the-shop/mitnc">MITNC-1.0 License</a>
+</p>
 
-> **Safe, Reversible, Restrained** — this is the starting point for every feature in OptiWin.
+---
 
-- **Every change can be undone**: each operation ships with a corresponding restore function. No destructive modifications, no system component removal, never leave an irreversible state.
-- **No aggressive operations**: high-risk techniques such as forced termination, deleting system files, or hijacking critical drivers are avoided. System stability and data safety always come before "extreme optimization".
-- **No full disable of Windows Defender**: Defender's real-time protection and core services are protected by Windows' own Tamper Protection and kernel driver protection. Forcefully disabling them requires destructive means, which contradicts the project philosophy.
-- **Explicitly avoid breaking the security chain**: for example, the ELAM boot driver (WdBoot) — on laptops with biometric authentication (fingerprint/face), disabling it causes Windows Hello to fail. OptiWin keeps such trust-chain components untouched.
+## Highlights
 
-> In one sentence: **You can confidently adjust every setting, because every setting can be reverted to its original state.**
+- **Native Material Design 3 UI**: Built with `@material/web` and on-demand inline Material Symbols Rounded SVGs, featuring light/dark mode, **Material You dynamic accent colors** (Windows system accent + 4 presets), and Chinese/English localization.
+- **Global Command Palette**: Press `Ctrl + K` to jump to any setting or run English quick commands (e.g. `flush dns`, `restart explorer`, `theme green`) directly.
+- **Lightweight Single Binary**: Powered by Go + Wails v2 with direct registry, Win32 API, and native Windows tool integration—no background daemons.
 
-## Screenshot
-
-![home](docs/home.png)
-![security](docs/security.png)
-![preformance](docs/preformance.png)
-![personalization](docs/personalization.png)
-![utilities](docs/utilities.png)
-![updates](docs/updates.png)
+---
 
 ## Features
 
-- **Home** — Project info + System Info (OS / CPU / Memory / IP)
-- **Security** — Defender Real-time Protection Management / UAC / VBS / Memory Integrity / IFEO Management / DNS Switching / Telemetry Blocking
-- **Performance** — Power Plan / C-State / Superfetch / Memory Compression / Fullscreen Optimization / Windowed Optimization / MPO / Shader Cache / Xbox Services (Game Bar)
-- **Personalization** — Notifications / Balloon Notifications / Edge Swipe / Context Menu / Explorer Home & Gallery / Shortcut Appearance / Win11 New Task Manager Toggle / Windows Widgets Toggle
-- **Utilities** — Hibernate / Fast Startup / Photo Viewer / Uninstall & Install Edge / WebView2 / Safe Mode / Enter BIOS
-- **Updates** — Certificate Update / KGL Update / Pause Updates / Hide Update Page / Driver Update Policy / Update Channel / Multi-source Fallback Check
+### 🏠 Home & System Info
+- View OS version, build number, CPU, memory, IPv4 / IPv6 (one-click copy), and system proxy status
+- Switch UI language (Chinese / English), toggle light/dark mode, open log folder, and check for updates
 
-## Credits
+### 🛡️ Security & Privacy
+- **Windows Defender Real-Time Protection**: Policy + `Set-MpPreference` toggle with Tamper Protection check and quick Windows Security jump
+- **UAC**: Toggle UAC, plus **Disable UAC Screen Dimming** (shown when UAC is enabled)
+- **VBS & Memory Integrity**: Toggle Virtualization-Based Security and Core Isolation
+- **Telemetry & Sponsored Process Blocking**: Block common telemetry processes via IFEO
+- **Disable Windows Copilot & Recall**: Turn off built-in AI sidebar and Recall analysis via policy
+- **IFEO Manager**: Browse, search, add, and remove Image File Execution Options entries
 
-- **[meetrevision/revision-tool](https://github.com/meetrevision/revision-tool)** — Inspiration for this project
-- **[Lucide](https://lucide.dev/)** — Open source icon library
+### ⚡ Performance & Gaming
+- **Power & Scheduling**: Ultimate Performance plan, CPU C-State toggle, Prevent Auto Sleep & Screen Off, Disable Power Throttling
+- **Memory & Storage**: Superfetch / SysMain, Memory Compression, Disable UWP Background Apps, System Temp File Cleanup, Enable Long Paths (`LongPathsEnabled`)
+- **Display & Input**: Fullscreen Optimizations, Windowed Game Optimizations, MPO, Hardware-Accelerated GPU Scheduling (HAGS), Shader Cache Cleanup, **Disable Mouse Acceleration** (immediate via Win32 API), Disable Sticky Keys Popup
+- **Xbox Game Bar**: Uninstall or reinstall Game Bar
+- **Experimental**: Disable AMD ULPS (automatically shown only when an AMD GPU with `EnableUlps` is detected)
 
-## License
+### 🎨 Personalization
+- **Desktop & Notifications**: Notification modes, legacy balloons, edge swipe, Widgets toggle, **Show This PC on Desktop**, **Disable Lock Screen & Ads**
+- **Explorer & Start Menu**: Classic/modern context menu, Task Manager version, Explorer Home & Gallery, **Open Explorer to This PC**, Show File Extensions, Show Hidden Files, **Hide OneDrive in Sidebar**, **Disable Start Menu Bing Web Search**, **Block Silent Sponsored App Installs**
+- **Taskbar & Appearance**: Align taskbar left, declutter taskbar (hide search box & task view), remove shortcut arrow / text / UAC shield
 
-This project is open source under the **MIT License**.
+### 🔧 Utilities
+- **Power Management**: Hibernate and Fast Startup toggles
+- **Apps & Runtime**: Classic Windows Photo Viewer, Uninstall/Install Microsoft Edge, WebView2 version & installer
+- **Boot Options (2×2 Card Grid)**: Displays current BCD boot mode; supports Safe Mode, Safe Mode with Networking, Normal Boot (choose "Apply Only" or "Apply & Reboot Now"), and Reboot to UEFI BIOS
+- **Network & Maintenance**: Flush DNS cache, Reset Winsock catalog, Rebuild Icon & Thumbnail Cache, Use UTC Hardware Clock (dual-boot time sync)
+- **System Shortcuts**: Quick launch for Hosts file, Device Manager, Services, Group Policy, Registry Editor, and System Properties
 
-## Build
+### 🔄 Windows Updates
+- Update root certificates and KGL data
+- Pause Windows Updates, hide Updates page, toggle driver updates
+- Shown when updates are not paused: **Disable Delivery Optimization (P2P Upload)**, **Prevent Auto-Reboot While Logged On**, switch Windows Insider channel
 
-```bash
-# Build for Windows
-GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC=x86_64-w64-mingw32-gcc CXX=x86_64-w64-mingw32-g++ wails build -ldflags="-s -w" -trimpath
-```
+### 📦 Appx App Manager
+- Automatically filters framework dependency packages (`IsFramework`) and protects `NonRemovable` core packages
+- Grouped into User Apps and System Apps with live search auto-expand and one-click uninstall
+
+---
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Backend | Go + Wails |
-| Frontend | Vue 3 + Naive UI + Lucide |
-| Registry | golang.org/x/sys/windows/registry |
+- **Backend**: Go + [Wails v2](https://wails.io/) + `golang.org/x/sys/windows`
+- **Frontend**: Vue 3 + TypeScript + Vite + [`@material/web`](https://github.com/material-components/material-web) + Material Symbols Rounded (inline SVG)
+
+---
+
+## Development & Build
+
+```bash
+# Frontend dev server
+cd frontend && npm install && npm run dev
+
+# Frontend typecheck & production build
+cd frontend && npx vue-tsc --noEmit -p tsconfig.app.json && npm run build
+
+# Regenerate Wails bindings
+wails generate module
+
+# Go build check
+GOOS=windows go build ./...
+go build ./...
+
+# Build Windows executable
+./build.sh
+```
+
+---
+
+## License
+
+Licensed under the **[MIT + NO CLAUDE License (MITNC-1.0)](https://github.com/the-shop/mitnc)**.

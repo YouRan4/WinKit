@@ -1,0 +1,379 @@
+/* ==========================================================================
+   Google Material Design 3 (Material You) Design Tokens & Base Styles
+   Drives both @material/web native components and custom layout surfaces.
+   ========================================================================== */
+
+:root {
+  --md-ref-typeface-brand: 'Google Sans', 'Roboto', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  --md-ref-typeface-plain: 'Roboto', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  --md-sys-typescale-body-font: var(--md-ref-typeface-plain);
+
+  --md-elevation-1: 0 1px 2px rgba(0, 0, 0, 0.08), 0 1px 3px 1px rgba(0, 0, 0, 0.06);
+  --md-elevation-2: 0 2px 6px 2px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.08);
+  --md-elevation-3: 0 6px 20px 4px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* Light Theme (Google Material 3 Standard Blue) */
+:root[data-theme="light"] {
+  --md-sys-color-primary: #0B57D0;
+  --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-primary-container: #D3E3FD;
+  --md-sys-color-on-primary-container: #041E49;
+
+  --md-sys-color-secondary: #535F70;
+  --md-sys-color-on-secondary: #FFFFFF;
+  --md-sys-color-secondary-container: #E8EEF7;
+  --md-sys-color-on-secondary-container: #101C2B;
+
+  --md-sys-color-tertiary: #6B5778;
+  --md-sys-color-tertiary-container: #F2DAFF;
+
+  --md-sys-color-error: #B3261E;
+  --md-sys-color-on-error: #FFFFFF;
+  --md-sys-color-error-container: #F9DEDC;
+  --md-sys-color-on-error-container: #410E0B;
+
+  --md-sys-color-warning: #B06000;
+  --md-sys-color-warning-container: #FEF7E0;
+
+  --md-sys-color-background: #F8F9FA;
+  --md-sys-color-surface: #F8F9FA;
+  --md-sys-color-surface-dim: #EAECEF;
+  --md-sys-color-surface-container-lowest: #FFFFFF;
+  --md-sys-color-surface-container-low: #F1F3F4;
+  --md-sys-color-surface-container: #FFFFFF;
+  --md-sys-color-surface-container-high: #E8EAED;
+  --md-sys-color-surface-container-highest: #DDE1E6;
+
+  --md-sys-color-on-surface: #1F1F1F;
+  --md-sys-color-on-surface-variant: #444746;
+  --md-sys-color-outline: #747775;
+  --md-sys-color-outline-variant: #E0E2E0;
+  --md-sys-color-inverse-surface: #303134;
+  --md-sys-color-inverse-on-surface: #F1F3F4;
+  --md-sys-color-inverse-primary: #A8C7FA;
+
+  --md-state-hover: rgba(31, 31, 31, 0.06);
+  --md-state-pressed: rgba(31, 31, 31, 0.1);
+}
+
+/* Dark Theme (Google Material 3 Dark Surface) */
+:root[data-theme="dark"] {
+  --md-sys-color-primary: #A8C7FA;
+  --md-sys-color-on-primary: #062E6F;
+  --md-sys-color-primary-container: #004A77;
+  --md-sys-color-on-primary-container: #C2E7FF;
+
+  --md-sys-color-secondary: #BBC7DB;
+  --md-sys-color-on-secondary: #253140;
+  --md-sys-color-secondary-container: #2A313C;
+  --md-sys-color-on-secondary-container: #D7E3F7;
+
+  --md-sys-color-tertiary: #D6BEE4;
+  --md-sys-color-tertiary-container: #523F5F;
+
+  --md-sys-color-error: #F2B8B5;
+  --md-sys-color-on-error: #601410;
+  --md-sys-color-error-container: #8C1D18;
+  --md-sys-color-on-error-container: #F9DEDC;
+
+  --md-sys-color-warning: #FDE293;
+  --md-sys-color-warning-container: #3D2E00;
+
+  --md-sys-color-background: #131314;
+  --md-sys-color-surface: #131314;
+  --md-sys-color-surface-dim: #0E0E0F;
+  --md-sys-color-surface-container-lowest: #0E0E0F;
+  --md-sys-color-surface-container-low: #1B1C1D;
+  --md-sys-color-surface-container: #1E1F20;
+  --md-sys-color-surface-container-high: #282A2C;
+  --md-sys-color-surface-container-highest: #333537;
+
+  --md-sys-color-on-surface: #E3E3E3;
+  --md-sys-color-on-surface-variant: #C4C7C5;
+  --md-sys-color-outline: #8E918F;
+  --md-sys-color-outline-variant: #333537;
+  --md-sys-color-inverse-surface: #E3E3E3;
+  --md-sys-color-inverse-on-surface: #1F1F1F;
+  --md-sys-color-inverse-primary: #0B57D0;
+
+  --md-state-hover: rgba(227, 227, 227, 0.07);
+  --md-state-pressed: rgba(227, 227, 227, 0.12);
+}
+
+/* Legacy variable aliases for seamless compatibility */
+:root[data-theme="light"],
+:root[data-theme="dark"] {
+  --accent: var(--md-sys-color-primary);
+  --spinner-color: var(--md-sys-color-primary);
+  --border: var(--md-sys-color-outline-variant);
+  --text: var(--md-sys-color-on-surface);
+  --text2: var(--md-sys-color-on-surface-variant);
+  --hover: var(--md-state-hover);
+  --active: var(--md-sys-color-primary-container);
+  --card-bg: var(--md-sys-color-surface-container);
+  --section-bg: var(--md-sys-color-surface-container);
+
+  /* @material/web component token tuning */
+  --md-filled-button-container-shape: 9999px;
+  --md-filled-tonal-button-container-shape: 9999px;
+  --md-outlined-button-container-shape: 9999px;
+  --md-text-button-container-shape: 9999px;
+  --md-outlined-text-field-container-shape: 12px;
+  --md-outlined-select-text-field-container-shape: 12px;
+}
+
+/* Compact button sizing for desktop settings rows with generous horizontal padding */
+md-filled-button,
+md-filled-tonal-button,
+md-outlined-button,
+md-text-button {
+  --md-filled-button-container-height: 36px;
+  --md-filled-tonal-button-container-height: 36px;
+  --md-outlined-button-container-height: 36px;
+  --md-text-button-container-height: 36px;
+
+  --md-filled-button-label-text-size: 13px;
+  --md-filled-tonal-button-label-text-size: 13px;
+  --md-outlined-button-label-text-size: 13px;
+  --md-text-button-label-text-size: 13px;
+
+  --md-filled-button-leading-space: 24px;
+  --md-filled-button-trailing-space: 24px;
+  --md-filled-button-with-leading-icon-leading-space: 18px;
+  --md-filled-button-with-leading-icon-trailing-space: 24px;
+
+  --md-filled-tonal-button-leading-space: 24px;
+  --md-filled-tonal-button-trailing-space: 24px;
+  --md-filled-tonal-button-with-leading-icon-leading-space: 18px;
+  --md-filled-tonal-button-with-leading-icon-trailing-space: 24px;
+
+  --md-outlined-button-leading-space: 24px;
+  --md-outlined-button-trailing-space: 24px;
+  --md-outlined-button-with-leading-icon-leading-space: 18px;
+  --md-outlined-button-with-leading-icon-trailing-space: 24px;
+
+  --md-text-button-leading-space: 16px;
+  --md-text-button-trailing-space: 16px;
+
+  min-width: max-content;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.setting-row md-filled-button,
+.setting-row md-filled-tonal-button,
+.setting-row md-outlined-button {
+  min-width: 96px;
+}
+
+md-switch {
+  --md-switch-track-height: 26px;
+  --md-switch-track-width: 46px;
+  --md-switch-handle-height: 16px;
+  --md-switch-handle-width: 16px;
+  --md-switch-selected-handle-height: 20px;
+  --md-switch-selected-handle-width: 20px;
+  flex-shrink: 0;
+}
+
+md-outlined-select {
+  --md-outlined-select-text-field-input-text-size: 13px;
+  --md-outlined-select-text-field-top-space: 8px;
+  --md-outlined-select-text-field-bottom-space: 8px;
+  min-width: 160px;
+}
+
+md-outlined-text-field {
+  --md-outlined-text-field-input-text-size: 14px;
+  --md-outlined-text-field-top-space: 10px;
+  --md-outlined-text-field-bottom-space: 10px;
+}
+
+/* Global Reset — avoid zeroing padding/margin on Web Components (:host styles) */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body, h1, h2, h3, h4, h5, h6, p, ul, ol, li, dl, dd, figure, pre, blockquote {
+  margin: 0;
+  padding: 0;
+}
+
+body, #app {
+  font-family: var(--md-ref-typeface-plain);
+  height: 100vh;
+  overflow: hidden;
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--md-sys-color-primary);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+/* Page Container */
+.page {
+  max-width: 920px;
+  margin: 0 auto;
+  padding-bottom: 40px;
+}
+
+/* ==========================================================================
+   Material Design 3 Grouped Settings Card
+   ========================================================================== */
+.setting-card {
+  margin-bottom: 24px;
+}
+
+.setting-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 10px;
+}
+
+.setting-card-header .header-title {
+  font-family: var(--md-ref-typeface-brand);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--md-sys-color-primary);
+}
+
+.setting-card-header--flat {
+  padding: 0 4px 10px;
+  background: none;
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.setting-card-header--flat::before {
+  display: none;
+}
+
+/* Group rows visually into a single elevated M3 card */
+.setting-row {
+  display: flex;
+  align-items: center;
+  padding: 16px 20px;
+  background: var(--md-sys-color-surface-container);
+  border-left: 1px solid var(--md-sys-color-outline-variant);
+  border-right: 1px solid var(--md-sys-color-outline-variant);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  gap: 16px;
+  transition: background-color 0.15s ease;
+}
+
+.setting-row:hover {
+  background: var(--md-sys-color-surface-container-low);
+}
+
+/* First row after header or first child gets top corners */
+.setting-card > .setting-row:first-child,
+.setting-card > .setting-card-header + .setting-row {
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+}
+
+/* Last row gets bottom corners and bottom border */
+.setting-card > .setting-row:last-child {
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 20px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.setting-row > *:last-child {
+  flex-shrink: 0;
+}
+
+.setting-row > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.setting-row .row-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+  line-height: 1.4;
+}
+
+.setting-row .row-desc {
+  font-size: 12.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  margin-top: 2px;
+  line-height: 1.45;
+}
+
+/* M3 Tonal Icon Badge */
+.row-icon {
+  flex-shrink: 0;
+  width: 36px !important;
+  height: 36px !important;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-primary);
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Search highlight */
+.row-label.search-hit {
+  animation: search-hit 1.8s ease-out;
+  border-radius: 6px;
+  padding: 0 4px;
+}
+
+@keyframes search-hit {
+  0% {
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+  }
+  100% {
+    background: transparent;
+    color: inherit;
+  }
+}
+
+/* Page Transitions - M3 Emphasized Decelerate */
+.page-enter-active,
+.page-leave-active {
+  transition: opacity 0.2s cubic-bezier(0.2, 0, 0, 1), transform 0.22s cubic-bezier(0.2, 0, 0, 1);
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.page-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: var(--md-sys-color-outline-variant);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--md-sys-color-outline);
+}

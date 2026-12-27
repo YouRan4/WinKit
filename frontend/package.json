@@ -9,9 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "lucide-vue-next": "^0.577.0",
+    "@material/web": "^2.5.0",
     "marked": "^18.0.6",
-    "naive-ui": "^2.44.1",
     "vue": "^3.5.39",
     "vue-i18n": "^11.4.7",
     "vue-router": "^4.6.4"

@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NSwitch, NButton, NModal, NInput, NSelect } from 'naive-ui'
-import { Shield, Lock, Server, HardDrive, Search, RefreshCw, Trash2, Plus, Bug, AlertTriangle } from 'lucide-vue-next'
+import MdModal from '../components/MdModal.vue'
+import MdIcon from '../components/MdIcon.vue'
 import {
   GetUacStatus, EnableUac, DisableUac,
   GetCoreServicesDisabled, DisableCoreServices, EnableCoreServices,
   GetTamperProtectionStatus, GetRealtimeProtectionEnabled, OpenWindowsSecurity,
   GetVbsStatus, EnableVbs, DisableVbs,
   GetMemoryIntegrityStatus, EnableMemoryIntegrity, DisableMemoryIntegrity,
-  ListIfeoEntries, AddIfeoEntry, RemoveIfeoEntry, GetRunningProcesses, SetDns, GetCurrentDns,
+  ListIfeoEntries, AddIfeoEntry, RemoveIfeoEntry, GetRunningProcesses,
+  GetCopilotDisabledStatus, SetCopilotDisabled,
+  GetUacNoDimStatus, SetUacNoDim,
 } from '../../wailsjs/go/main/App'
 import WaitModal from '../components/WaitModal.vue'
 import { useNotify } from '../composables/useNotify'
@@ -77,53 +79,6 @@ const telemetryBlocked = computed(() => {
   return telemetryProcesses.every(p => entries.some(e => e.name.toLowerCase() === p.toLowerCase()))
 })
 
-// DNS
-const dnsOptions = computed(() => [
-  { label: i18n('sec.dns_isp'), value: 'isp' },
-  { label: i18n('sec.dns_ali'), value: 'ali' },
-  { label: i18n('sec.dns_tencent'), value: 'tencent' },
-  { label: i18n('sec.dns_baidu'), value: 'baidu' },
-  { label: i18n('sec.dns_google'), value: 'google' },
-  { label: i18n('sec.dns_cloudflare'), value: 'cloudflare' },
-  { label: i18n('sec.dns_quad9'), value: 'quad9' },
-])
-
-const selectedDns = ref('isp')
-const currentDnsInfo = ref({ adapter: '', primaryDns: '', secondaryDns: '' })
-
-async function loadCurrentDns() {
-  try {
-    const result = await GetCurrentDns()
-    const parsed = JSON.parse(result)
-    currentDnsInfo.value = {
-      adapter: parsed.adapter || '',
-      primaryDns: parsed.primaryDns || '',
-      secondaryDns: parsed.secondaryDns || ''
-    }
-  } catch {
-    currentDnsInfo.value = { adapter: '', primaryDns: '', secondaryDns: '' }
-  }
-}
-
-async function onDnsChange(value: string) {
-  try {
-    const ok = await SetDns(value)
-    if (ok) {
-      await loadCurrentDns()
-      const label = dnsOptions.value.find(o => o.value === value)?.label
-      notify.create({
-        title: i18n('sec.notifyTitle'),
-        description: i18n('sec.dnsSwitched', { name: label }),
-        duration: 3000
-      })
-    } else {
-      notify.create({ title: i18n('sec.notifyTitle'), description: i18n('sec.dnsSwitchFailed'), duration: 4000 })
-    }
-  } catch (e: any) {
-    notify.create({ title: i18n('sec.notifyTitle'), description: e?.message || 'Error', duration: 4000 })
-  }
-}
-
 const filteredIfeo = computed(() => {
   const entries = ifeoEntries.value ?? []
   if (!ifeoSearch.value) return entries
@@ -134,11 +89,21 @@ const filteredIfeo = computed(() => {
   )
 })
 
+const { value: copilotDisabled, refresh: refreshCopilot, onUpdate: onCopilot, busy: copilotBusy } = useBackendToggle(
+  GetCopilotDisabledStatus,
+  SetCopilotDisabled,
+  () => i18n('sec.copilotTitle'),
+)
+const { value: uacNoDim, refresh: refreshUacNoDim, onUpdate: onUacNoDim, busy: uacNoDimBusy } = useBackendToggle(
+  GetUacNoDimStatus,
+  SetUacNoDim,
+  () => i18n('sec.uacNoDim'),
+)
+
 onMounted(async () => {
-  await Promise.all([refreshUac(), refreshVbs(), refreshMemIntegrity()])
+  await Promise.all([refreshUac(), refreshUacNoDim(), refreshVbs(), refreshMemIntegrity(), refreshCopilot()])
   coreServicesDisabled.value = await GetCoreServicesDisabled()
   await loadIfeoEntries()
-  await loadCurrentDns()
 })
 
 async function onDisableDefender() {
@@ -303,37 +268,40 @@ async function onTelemetryToggle(v: boolean) {
 <template>
   <div class="page">
     <WaitModal :show="showModal" :text="modalText" />
+
     <div class="setting-card">
       <div class="setting-card-header setting-card-header--flat">
         <span class="header-title">{{ i18n('sec.defenderModule') }}</span>
       </div>
       <div class="setting-row">
-        <Shield :size="18" class="row-icon" />
+        <MdIcon name="shield" :size="20" class="row-icon" />
         <div>
           <div class="row-label">{{ i18n('sec.defenderTitle') }}</div>
           <div class="row-desc">{{ coreServicesDisabled ? i18n('sec.defenderStatusDisabled') : i18n('sec.defenderStatusEnabled') }}</div>
         </div>
-        <div style="display:flex; gap:8px; flex-shrink:0">
-          <n-button size="small" strong :disabled="coreServicesDisabled" @click="onDisableDefender">
+        <div class="row-actions">
+          <md-outlined-button :disabled="coreServicesDisabled" @click="onDisableDefender">
             {{ i18n('sec.defenderDisableBtn') }}
-          </n-button>
-          <n-button size="small" strong :disabled="!coreServicesDisabled" @click="onEnableDefender">
+          </md-outlined-button>
+          <md-filled-tonal-button :disabled="!coreServicesDisabled" @click="onEnableDefender">
             {{ i18n('sec.defenderEnableBtn') }}
-          </n-button>
+          </md-filled-tonal-button>
         </div>
       </div>
       <div class="setting-row">
-        <Shield :size="18" class="row-icon" />
+        <MdIcon name="shield" :size="20" class="row-icon" />
         <div>
           <div class="row-label">{{ i18n('sec.defenderTpTitle') }}</div>
         </div>
-        <n-button size="small" strong @click="OpenWindowsSecurity()">{{ i18n('sec.defenderTpBtn') }}</n-button>
+        <md-filled-tonal-button @click="OpenWindowsSecurity()">{{ i18n('sec.defenderTpBtn') }}</md-filled-tonal-button>
       </div>
-      <div style="padding:8px 12px 12px; font-size:12px; color:var(--text2); line-height:1.8">
-        <div>{{ i18n('sec.defenderNote') }}</div>
-        <div>1. {{ i18n('sec.defenderStep1') }}</div>
-        <div>2. {{ i18n('sec.defenderStep2') }}</div>
-        <div>3. {{ i18n('sec.defenderStep3') }}</div>
+      <div class="setting-row defender-note-row">
+        <div class="defender-note">
+          <div>{{ i18n('sec.defenderNote') }}</div>
+          <div>1. {{ i18n('sec.defenderStep1') }}</div>
+          <div>2. {{ i18n('sec.defenderStep2') }}</div>
+          <div>3. {{ i18n('sec.defenderStep3') }}</div>
+        </div>
       </div>
     </div>
 
@@ -342,28 +310,36 @@ async function onTelemetryToggle(v: boolean) {
         <span class="header-title">{{ i18n('sec.systemProtection') }}</span>
       </div>
       <div class="setting-row">
-        <Lock :size="18" class="row-icon" />
+        <MdIcon name="lock" :size="20" class="row-icon" />
         <div>
           <div class="row-label">{{ i18n('sec.uac') }}</div>
           <div class="row-desc">{{ i18n('sec.uacDesc') }}</div>
         </div>
-        <n-switch v-model:value="uac" :loading="uacBusy" @update:value="onUac" />
+        <md-switch :selected="uac" :disabled="uacBusy" @change="onUac(($event.target as any).selected)" />
+      </div>
+      <div v-if="uac" class="setting-row">
+        <MdIcon name="light_mode" :size="20" class="row-icon" />
+        <div>
+          <div class="row-label">{{ i18n('sec.uacNoDim') }}</div>
+          <div class="row-desc">{{ i18n('sec.uacNoDimDesc') }}</div>
+        </div>
+        <md-switch :selected="uacNoDim" :disabled="uacNoDimBusy" @change="onUacNoDim(($event.target as any).selected)" />
       </div>
       <div class="setting-row">
-        <Server :size="18" class="row-icon" />
+        <MdIcon name="dns" :size="20" class="row-icon" />
         <div>
           <div class="row-label">{{ i18n('sec.vbs') }}</div>
           <div class="row-desc">{{ i18n('sec.vbsDesc') }}</div>
         </div>
-        <n-switch v-model:value="vbs" :loading="vbsBusy" @update:value="onVbs" />
+        <md-switch :selected="vbs" :disabled="vbsBusy" @change="onVbs(($event.target as any).selected)" />
       </div>
       <div class="setting-row">
-        <HardDrive :size="18" class="row-icon" />
+        <MdIcon name="hard_drive" :size="20" class="row-icon" />
         <div>
           <div class="row-label">{{ i18n('sec.memIntegrity') }}</div>
           <div class="row-desc">{{ i18n('sec.memIntegrityDesc') }}</div>
         </div>
-        <n-switch v-model:value="memIntegrity" :loading="memIntegrityBusy" @update:value="onMemIntegrity" />
+        <md-switch :selected="memIntegrity" :disabled="memIntegrityBusy" @change="onMemIntegrity(($event.target as any).selected)" />
       </div>
     </div>
 
@@ -372,50 +348,20 @@ async function onTelemetryToggle(v: boolean) {
         <span class="header-title">{{ i18n('sec.privacy') }}</span>
       </div>
       <div class="setting-row">
-        <AlertTriangle :size="18" class="row-icon" />
+        <MdIcon name="warning" :size="20" class="row-icon" />
         <div>
           <div class="row-label">{{ i18n('sec.telemetryTitle') }}</div>
           <div class="row-desc">{{ i18n('sec.telemetryDesc') }}</div>
         </div>
-        <n-switch :value="telemetryBlocked" :disabled="showModal" @update:value="onTelemetryToggle" />
+        <md-switch :selected="telemetryBlocked" :disabled="showModal" @change="onTelemetryToggle(($event.target as any).selected)" />
       </div>
-    </div>
-
-    <!-- NetWork -->
-    <div class="setting-card">
-      <div class="setting-card-header setting-card-header--flat">
-        <span class="header-title">{{ i18n('sec.network') }}</span>
-      </div>
-      <!-- DNS Settings -->
       <div class="setting-row">
-        <AlertTriangle :size="18" class="row-icon" />
+        <MdIcon name="remove_moderator" :size="20" class="row-icon" />
         <div>
-          <div class="row-label">{{ i18n('sec.dns') }}</div>
-          <div class="row-desc">{{ i18n('sec.dnsDesc') }}</div>
+          <div class="row-label">{{ i18n('sec.copilotTitle') }}</div>
+          <div class="row-desc">{{ i18n('sec.copilotDesc') }}</div>
         </div>
-        <n-select
-          v-model:value="selectedDns"
-          :options="dnsOptions"
-          size="small"
-          style="width: 200px"
-          @update:value="onDnsChange"
-        />
-      </div>
-      <div class="setting-row">
-        <div style="flex:2">
-          <div class="row-label" style="display:flex; justify-content:space-between">
-            <span>{{ i18n('sec.dnsAdapter') }}</span>
-            <span>{{ currentDnsInfo.adapter || i18n('sec.dnsNotDetected') }}</span>
-          </div>
-          <div class="row-label" style="display:flex; justify-content:space-between">
-            <span>{{ i18n('sec.dnsPrimary') }}</span>
-            <span>{{ currentDnsInfo.primaryDns || i18n('sec.dnsNotSet') }}</span>
-          </div>
-          <div class="row-label" style="display:flex; justify-content:space-between">
-            <span>{{ i18n('sec.dnsSecondary') }}</span>
-            <span>{{ currentDnsInfo.secondaryDns || i18n('sec.dnsNotSet') }}</span>
-          </div>
-        </div>
+        <md-switch :selected="copilotDisabled" :disabled="copilotBusy" @change="onCopilot(($event.target as any).selected)" />
       </div>
     </div>
 
@@ -423,121 +369,200 @@ async function onTelemetryToggle(v: boolean) {
       <div class="setting-card-header setting-card-header--flat">
         <span class="header-title">{{ i18n('sec.ifeoTitle') }}</span>
       </div>
-      <div class="setting-row" style="cursor:pointer; align-items:center" @click="expandIfeo = !expandIfeo">
-        <Bug :size="18" class="row-icon" />
-        <span class="header-title">{{ i18n('sec.ifeoTitle') }}</span>
-        <span style="flex:1"></span>
-        <span style="font-size:12px; color:var(--text2); margin-right:8px">
-          {{ ifeoEntries.length }}
-        </span>
-        <span style="font-size:12px; color:var(--text2); transition:transform 0.2s; display:inline-flex; align-items:center" :style="{ transform: expandIfeo ? 'rotate(90deg)' : 'rotate(0deg)' }">▶</span>
+      <div class="setting-row" style="cursor:pointer" @click="expandIfeo = !expandIfeo">
+        <MdIcon name="bug_report" :size="20" class="row-icon" />
+        <div>
+          <div class="row-label">{{ i18n('sec.ifeoTitle') }}</div>
+          <div class="row-desc">{{ i18n('sec.ifeoDesc') }}</div>
+        </div>
+        <div class="row-actions">
+          <span class="count-chip">{{ ifeoEntries.length }}</span>
+          <span class="expand-arrow" :class="{ open: expandIfeo }">▶</span>
+        </div>
       </div>
       <template v-if="expandIfeo">
         <div class="setting-row">
-          <div style="flex:1">
-            <div class="row-label">{{ i18n('sec.ifeoDesc') }}</div>
-          </div>
-          <n-button size="small" :loading="ifeoLoading" @click.stop="loadIfeoEntries">
-            <template #icon><RefreshCw :size="14" /></template>
-          </n-button>
-          <n-button size="small" @click.stop="newExeName = ''; newDebugger = ''; loadRunningProcesses(); showAddModal = true">
-            <template #icon><Plus :size="14" /></template>
-            {{ i18n('sec.ifeoAdd') }}
-          </n-button>
-        </div>
-        <div class="setting-row" style="padding: 8px 12px">
-          <n-input
-            v-model:value="ifeoSearch"
+          <md-outlined-text-field
+            style="flex: 1"
+            :value="ifeoSearch"
             :placeholder="i18n('sec.ifeoSearch')"
-            clearable
-            size="small"
+            @input="ifeoSearch = ($event.target as any).value"
           >
-            <template #prefix><Search :size="14" /></template>
-          </n-input>
+            <MdIcon slot="leading-icon" name="search" :size="20" />
+          </md-outlined-text-field>
+          <div class="row-actions">
+            <md-outlined-button :disabled="ifeoLoading" @click.stop="loadIfeoEntries">
+              <MdIcon slot="icon" name="refresh" :size="18" />
+            </md-outlined-button>
+            <md-filled-tonal-button @click.stop="newExeName = ''; newDebugger = ''; loadRunningProcesses(); showAddModal = true">
+              <MdIcon slot="icon" name="add" :size="18" />
+              {{ i18n('sec.ifeoAdd') }}
+            </md-filled-tonal-button>
+          </div>
         </div>
-        <div style="max-height: 40vh; overflow-y: auto">
+        <div class="ifeo-scroll">
           <div v-for="entry in filteredIfeo" :key="entry.name" class="setting-row">
             <div style="flex:1; min-width:0">
-              <div class="row-label" style="font-weight:500">{{ entry.name }}</div>
-              <div class="row-desc" style="font-family:monospace; font-size:11px">
+              <div class="row-label">{{ entry.name }}</div>
+              <div class="row-desc" style="font-family:monospace; font-size:11.5px">
                 {{ entry.debugger || 'GlobalFlag: ' + entry.globalFlag }}
               </div>
             </div>
-            <div style="flex-shrink:0; text-align:right">
-              <n-button size="small" type="error" @click.stop="confirmDeleteIfeo(entry.name)">
-                <template #icon><Trash2 :size="14" /></template>
-              </n-button>
-            </div>
+            <md-outlined-button class="danger-btn" @click.stop="confirmDeleteIfeo(entry.name)">
+              <MdIcon slot="icon" name="delete" :size="18" />
+            </md-outlined-button>
           </div>
         </div>
-        <div v-if="!ifeoLoading && filteredIfeo.length === 0" class="setting-row" style="justify-content:center; color:var(--text2)">
+        <div v-if="!ifeoLoading && filteredIfeo.length === 0" class="setting-row" style="justify-content:center; color:var(--md-sys-color-on-surface-variant)">
           {{ i18n('sec.ifeoNoResults') }}
         </div>
       </template>
     </div>
 
-    <n-modal v-model:show="showAddModal" preset="card" :title="i18n('sec.ifeoAddTitle')"
-      style="width: 480px" :bordered="false">
-      <div style="margin-bottom:12px; padding:10px 12px; background:rgba(255,200,0,0.08); border:1px solid rgba(255,200,0,0.3); border-radius:6px; color:#e6a817; font-size:13px; line-height:1.5">
+    <MdModal v-model:show="showAddModal" :title="i18n('sec.ifeoAddTitle')" width="480px">
+      <div class="ifeo-warning">
         ⚠️ {{ i18n('sec.ifeoWarning') }}
       </div>
-      <div style="display:flex; flex-direction:column; gap:12px">
+      <div style="display:flex; flex-direction:column; gap:14px">
         <div>
-          <div style="font-size:12px; color:var(--text2); margin-bottom:4px">{{ i18n('sec.ifeoExeName') }}</div>
-          <n-select
-            v-model:value="newExeName"
-            :options="runningProcesses.map(p => ({ label: p, value: p }))"
+          <div style="font-size:12px; color:var(--md-sys-color-on-surface-variant); margin-bottom:6px">{{ i18n('sec.ifeoExeName') }}</div>
+          <input
+            v-model="newExeName"
+            list="ifeo-running-procs"
+            class="md-native-input"
             :placeholder="i18n('sec.ifeoExePlaceholder')"
-            filterable
-            tag
-            clearable
-            size="small"
           />
+          <datalist id="ifeo-running-procs">
+            <option v-for="p in runningProcesses" :key="p" :value="p" />
+          </datalist>
         </div>
         <div>
-          <div style="font-size:12px; color:var(--text2); margin-bottom:4px">{{ i18n('sec.ifeoDebugger') }}</div>
-          <n-input v-model:value="newDebugger" :placeholder="i18n('sec.ifeoDebuggerPlaceholder')" size="small" />
+          <div style="font-size:12px; color:var(--md-sys-color-on-surface-variant); margin-bottom:6px">{{ i18n('sec.ifeoDebugger') }}</div>
+          <md-outlined-text-field
+            style="width: 100%"
+            :value="newDebugger"
+            :placeholder="i18n('sec.ifeoDebuggerPlaceholder')"
+            @input="newDebugger = ($event.target as any).value"
+          />
         </div>
       </div>
       <template #footer>
         <div style="display:flex; justify-content:flex-end; gap:8px">
-          <n-button @click="showAddModal = false">{{ i18n('sec.ifeoCancel') }}</n-button>
-          <n-button @click="addIfeoEntry">{{ i18n('sec.ifeoConfirm') }}</n-button>
+          <md-text-button @click="showAddModal = false">{{ i18n('sec.ifeoCancel') }}</md-text-button>
+          <md-filled-button @click="addIfeoEntry">{{ i18n('sec.ifeoConfirm') }}</md-filled-button>
         </div>
       </template>
-    </n-modal>
+    </MdModal>
 
-    <n-modal v-model:show="showDeleteModal" preset="card" :title="i18n('sec.ifeoDeleteConfirm')"
-      style="width: 440px" :bordered="false">
-      <div style="margin-bottom:12px; color:var(--text2)">
+    <MdModal v-model:show="showDeleteModal" :title="i18n('sec.ifeoDeleteConfirm')" width="440px">
+      <div style="margin-bottom:12px; color:var(--md-sys-color-on-surface-variant)">
         {{ i18n('sec.ifeoDeleteDesc') }}
       </div>
-      <div v-if="deleteTarget" style="padding:8px 12px; background:var(--section-bg); border-radius:6px">
+      <div v-if="deleteTarget" style="padding:10px 14px; background:var(--md-sys-color-surface-container-low); border-radius:12px">
         <div style="font-weight:500; font-family:monospace">{{ deleteTarget }}</div>
       </div>
       <template #footer>
         <div style="display:flex; justify-content:flex-end; gap:8px">
-          <n-button @click="showDeleteModal = false">{{ i18n('sec.ifeoCancel') }}</n-button>
-          <n-button @click="doDeleteIfeo">{{ i18n('sec.ifeoConfirm') }}</n-button>
+          <md-text-button @click="showDeleteModal = false">{{ i18n('sec.ifeoCancel') }}</md-text-button>
+          <md-filled-button @click="doDeleteIfeo">{{ i18n('sec.ifeoConfirm') }}</md-filled-button>
         </div>
       </template>
-    </n-modal>
+    </MdModal>
 
-    <n-modal
+    <MdModal
       v-model:show="showDefenderWarn"
-      preset="card"
       :title="i18n('sec.defenderWarnTitle')"
-      style="width: 440px; max-width: 90vw;"
+      width="440px"
       :mask-closable="false"
       closable
       @close="showDefenderWarn = false"
     >
-      <p style="color: var(--text2); line-height: 1.8;">{{ i18n('sec.defenderWarnDesc') }}</p>
+      <p style="color: var(--md-sys-color-on-surface-variant); line-height: 1.8;">{{ i18n('sec.defenderWarnDesc') }}</p>
       <template #footer>
         <div style="display: flex; justify-content: flex-end; gap: 8px;">
-          <n-button @click="showDefenderWarn = false">{{ i18n('sec.defenderOkBtn') }}</n-button>
+          <md-filled-button @click="showDefenderWarn = false">{{ i18n('sec.defenderOkBtn') }}</md-filled-button>
         </div>
       </template>
-    </n-modal>
+    </MdModal>
   </div>
 </template>
+
+<style scoped>
+.defender-note-row:hover {
+  background: var(--md-sys-color-surface-container);
+}
+.defender-note {
+  font-size: 12.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.75;
+}
+.dns-info-grid {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dns-info-item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.dns-k {
+  color: var(--md-sys-color-on-surface-variant);
+}
+.dns-v {
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+}
+.count-chip {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.expand-arrow {
+  font-size: 11px;
+  color: var(--md-sys-color-on-surface-variant);
+  transition: transform 0.2s ease;
+}
+.expand-arrow.open {
+  transform: rotate(90deg);
+}
+.ifeo-scroll {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.ifeo-warning {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  background: var(--md-sys-color-warning-container);
+  color: var(--md-sys-color-warning);
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.danger-btn {
+  --md-outlined-button-label-text-color: var(--md-sys-color-error);
+  --md-outlined-button-outline-color: var(--md-sys-color-error);
+}
+.md-native-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--md-sys-color-outline);
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+.md-native-input:focus {
+  border-color: var(--md-sys-color-primary);
+  border-width: 2px;
+  padding: 0 13px;
+}
+</style>

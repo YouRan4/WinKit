@@ -1,72 +1,107 @@
-# OptiWin
+# WinKit
 
 <p align="center">
-  <img src="frontend/src/assets/logo.png" width="128" height="128" alt="OptiWin Logo">
-</p>
-
-<p align="center" style="font-size:14px;color:rgba(255,255,255,0.4)">
-  🌐 <a href="README_EN.md">English</a> | 中文
+  <img src="frontend/src/assets/logo.png" width="128" height="128" alt="WinKit Logo">
 </p>
 
 <p align="center">
-  适用于 Windows 系统的个性化调整工具箱
+  轻量、现代、遵循 <strong>Material Design 3</strong> 规范的 Windows 10 / 11 系统调优与管理工具箱
 </p>
 
-## 设计理念
+<p align="center">
+  <a href="README_EN.md">English</a> · <a href="https://github.com/the-shop/mitnc">MITNC-1.0 License</a>
+</p>
 
-> **安全、可逆、克制**——这是 OptiWin 一切功能的出发点。
+---
 
-- **所有修改都可后悔**：每一项操作都提供对应的恢复功能，不做破坏性修改，不删除系统组件，绝不留下无法回头的状态。
-- **不做激进操作**：不采用强制终止、删除系统文件、劫持关键驱动等高风险手段。系统稳定性与数据安全永远优先于"极致优化"。
-- **Windows Defender 不提供完全禁用**：Defender 的实时保护与核心服务受到 Windows 自身的篡改防护（Tamper Protection）与内核驱动保护，强行禁用需要破坏性手段，与项目理念相悖。
-- **明确不建议破坏安全链路**：例如 ELAM 启动驱动（WdBoot），在部分配备生物识别（指纹/人脸）的笔记本上，禁用会导致 Windows Hello 失效。OptiWin 保留此类信任链组件不动。
+## 核心特性
 
-> 一句话总结：**你可以放心地调整每一项设置，因为每一项都能回到原点。**
+- **原生 Material Design 3 界面**：基于 `@material/web` 与按需内联 Material Symbols Rounded 矢量图标，支持自动跟随系统明暗主题、**Material You 动态主题色切换**（跟随 Windows 强调色或内置 4 套配色）与中英文双语切换。
+- **全局命令面板**：支持 `Ctrl + K` 快速检索并定位设置项，或直接输入英文快捷命令（如 `flush dns`、`restart explorer`、`theme green`）一键执行。
+- **轻量单文件运行**：基于 Go + Wails v2 构建，直接调用系统注册表、Win32 API 与原生命令行工具，无后台常驻服务。
 
-## 截图
+---
 
-![主页](docs/主页.png)
-![安全](docs/安全.png)
-![性能](docs/性能.png)
-![个性化](docs/个性化.png)
-![实用工具](docs/实用工具.png)
-![更新](docs/更新.png)
+## 功能一览
 
-## 功能
+### 🏠 主页与系统概览
+- 查看操作系统版本、内部版本号、CPU、内存、IPv4 / IPv6（一键复制）与系统代理状态
+- 界面语言切换（中文 / English）、明暗主题切换、一键打开日志目录与自动检查更新
 
-- **首页** — 项目信息 + 系统信息（OS / CPU / 内存 / IP）
-- **安全** — Defender 实时保护管理 / UAC / VBS / 内存完整性 / IFEO 镜像劫持管理 / DNS 切换 / 系统遥测阻止
-- **性能** — 电源计划 / C-State / Superfetch / 内存压缩 / 全屏优化 / 窗口优化 / MPO / 着色器缓存 / Xbox 服务（Game Bar）
-- **个性化** — 通知 / 气球通知 / 边缘滑动 / 上下文菜单 / Explorer 主页和图库 / 快捷方式外观 / Win11 新版任务管理器开关 / Windows 小组件开关
-- **实用工具** — 休眠 / 快速启动 / 照片查看器 / Edge 卸载与安装 / WebView2 / 安全模式 / 进入 BIOS
-- **更新** — 证书更新 / KGL 更新 / 暂停更新 / 隐藏更新页面 / 驱动更新策略 / 更新通道切换 / 多源回退检测
+### 🛡️ 安全与隐私
+- **Windows Defender 实时保护控制**：基于组策略与 `Set-MpPreference` 安全禁用/恢复，内置篡改防护检测与安全中心快捷跳转
+- **UAC（用户账户控制）**：开关 UAC，并在 UAC 开启时支持**关闭提权屏幕变暗**（保留安全提示但避免黑屏闪烁）
+- **VBS 与内存完整性（内核隔离）**：一键开关基于虚拟化的安全与内存完整性
+- **系统遥测与推广拦截**：通过 IFEO 阻止常见遥测与推广进程
+- **禁用 Windows Copilot 与 Recall**：通过系统策略关闭内置 AI 侧边栏与快照分析
+- **IFEO 镜像劫持管理**：可视化查看、搜索、添加与删除 IFEO 劫持条目
 
-## 鸣谢
+### ⚡ 性能与游戏
+- **电源与调度**：卓越性能电源计划、CPU C-State 节能开关、禁用自动睡眠与息屏、禁用后台电源节流（Power Throttling）
+- **内存与存储**：Superfetch / SysMain、内存压缩、禁用 UWP 后台应用、一键清理系统临时文件、开启长路径支持（`LongPathsEnabled`）
+- **显示与操控**：全屏优化、窗口化游戏优化、MPO（多平面叠加）、硬件加速 GPU 计划（HAGS）、清理着色器缓存、**关闭鼠标加速度**（Win32 API 立即生效）、禁用粘滞键弹窗
+- **Xbox Game Bar**：支持卸载与重新安装
+- **实验性功能**：关闭 AMD ULPS（仅在检测到 AMD 显卡驱动包含 `EnableUlps` 时自动显示）
 
-- **[meetrevision/revision-tool](https://github.com/meetrevision/revision-tool)** — 本项目灵感来源
-- **[Lucide](https://lucide.dev/)** — 开源图标库
+### 🎨 个性化
+- **桌面与通知**：系统通知模式切换、经典气泡通知、屏幕边缘滑动手势、禁用小组件、**桌面显示「此电脑」图标**、**关闭锁屏界面与锁屏广告**
+- **资源管理器与开始菜单**：Windows 11 新版/经典右键菜单、新版/旧版任务管理器、主页与图库开关、**默认打开「此电脑」**、显示文件扩展名、显示隐藏文件、**隐藏侧边栏 OneDrive**、**禁用开始菜单 Bing 网页搜索**、**禁止静默自动安装推广应用**
+- **任务栏与外观**：任务栏图标居左对齐、精简任务栏按钮（隐藏搜索框与任务视图）、去除快捷方式箭头 / 文字 / UAC 盾牌图标
 
-## 许可证
+### 🔧 实用工具
+- **电源管理**：休眠开关、快速启动开关
+- **应用组件**：启用经典 Windows 照片查看器、卸载/安装 Microsoft Edge、查看并安装/升级 WebView2
+- **启动选项（2×2 卡片面板）**：实时显示当前 BCD 启动模式，支持安全模式、网络安全模式、正常启动模式（可选「仅应用设置」或「立即重启」）、一键重启进入 UEFI BIOS
+- **网络与系统维护**：刷新 DNS 缓存、重置 Winsock 网络栈、重建图标与缩略图缓存、开启 UTC 硬件时钟（双系统时间同步）
+- **系统快捷入口**：一键打开 Hosts 文件、设备管理器、系统服务、本地组策略、注册表编辑器、高级系统属性
 
-本项目基于 **MIT License** 开源。
+### 🔄 Windows 更新
+- 一键更新根证书与 KGL 游戏列表数据
+- 暂停 Windows 更新、隐藏设置中的更新页面、控制驱动程序更新
+- 未暂停更新时支持：**关闭更新传递优化（P2P 上传）**、**禁止登录状态下强制自动重启**、切换 Windows Insider 更新通道
 
-## 构建
+### 📦 Appx 应用管理
+- 自动过滤底层框架依赖包（`IsFramework`），保护系统核心不可移除组件（`NonRemovable`）
+- 按「用户应用」与「系统应用」分组展示，支持关键词实时搜索自动展开与一键卸载
 
-```bash
-# 编译 Windows
-GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC=x86_64-w64-mingw32-gcc CXX=x86_64-w64-mingw32-g++ wails build -ldflags="-s -w" -trimpath
-```
+---
 
 ## 技术栈
 
-| 层 | 技术 |
-|----|------|
-| 后端 | Go + Wails |
-| 前端 | Vue 3 + Naive UI + Lucide |
-| 注册表 | golang.org/x/sys/windows/registry |
+- **后端**：Go + [Wails v2](https://wails.io/) + `golang.org/x/sys/windows`
+- **前端**：Vue 3 + TypeScript + Vite + [`@material/web`](https://github.com/material-components/material-web) + Material Symbols Rounded（按需内联 SVG）
 
-## 提交
+---
+
+## 开发与构建
+
+### 环境要求
+- Go 1.22+
+- Node.js 20+
+- [Wails CLI v2](https://wails.io/docs/gettingstarted/installation)
+
+### 常用命令
 
 ```bash
-git add . && git commit -m "v1.x - ..." && git push
+# 前端开发预览
+cd frontend && npm install && npm run dev
+
+# 前端类型检查与生产构建
+cd frontend && npx vue-tsc --noEmit -p tsconfig.app.json && npm run build
+
+# 重新生成 Wails 前后端绑定
+wails generate module
+
+# 编译检查（Windows 目标 / 当前平台）
+GOOS=windows go build ./...
+go build ./...
+
+# 完整打包 Windows 可执行文件
+./build.sh
 ```
+
+---
+
+## 许可证
+
+本项目基于 **[MIT + NO CLAUDE License (MITNC-1.0)](https://github.com/the-shop/mitnc)** 开源。

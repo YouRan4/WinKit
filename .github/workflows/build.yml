@@ -41,16 +41,16 @@ jobs:
 
       - name: Build Windows exe
         run: |
-          wails build -tags webkit2_41 -o OptiWin-${{ github.ref_name }}.exe -ldflags="-s -w" -trimpath
+          wails build -tags webkit2_41 -o WinKit-${{ github.ref_name }}.exe -ldflags="-s -w" -trimpath
 
       - name: Compress exe
-        run: upx --ultra-brute build/bin/OptiWin-${{ github.ref_name }}.exe
+        run: upx --ultra-brute build/bin/WinKit-${{ github.ref_name }}.exe
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OptiWin-${{ github.ref_name }}
-          path: build/bin/OptiWin-${{ github.ref_name }}.exe
+          name: WinKit-${{ github.ref_name }}
+          path: build/bin/WinKit-${{ github.ref_name }}.exe
 
   release:
     needs: build
@@ -59,12 +59,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: OptiWin-${{ github.ref_name }}
+          name: WinKit-${{ github.ref_name }}
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          files: OptiWin-${{ github.ref_name }}.exe
+          files: WinKit-${{ github.ref_name }}.exe
           body: ${{ github.event.push.head_commit.message || '' }}
           generate_release_notes: true
 
@@ -73,10 +73,10 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout OptiWin
+      - name: Checkout WinKit
         uses: actions/checkout@v4
         with:
-          path: optiwin
+          path: winkit
 
       - name: Checkout site repo
         uses: actions/checkout@v4
@@ -88,15 +88,15 @@ jobs:
       - name: Download exe artifact
         uses: actions/download-artifact@v4
         with:
-          name: OptiWin-${{ github.ref_name }}
+          name: WinKit-${{ github.ref_name }}
           path: dist
 
       - name: Sync release page
         run: |
-          python3 optiwin/scripts/sync_release_page.py \
-            --post site/src/blog/optiwin-release/index.mdx \
+          python3 winkit/scripts/sync_release_page.py \
+            --post site/src/blog/winkit-release/index.mdx \
             --asset-dir site/public/asset \
-            --exe dist/OptiWin-${{ github.ref_name }}.exe \
+            --exe dist/WinKit-${{ github.ref_name }}.exe \
             --version ${{ github.ref_name }}
 
       - name: Commit & push
@@ -110,5 +110,5 @@ jobs:
             echo "站点已是最新，无需提交"
             exit 0
           fi
-          git commit -m "release: sync OptiWin ${{ github.ref_name }}"
+          git commit -m "release: sync WinKit ${{ github.ref_name }}"
           git push
