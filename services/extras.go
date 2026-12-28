@@ -215,12 +215,14 @@ func GetTaskbarCleanStatus() bool {
 }
 
 func SetTaskbarClean(clean bool) bool {
-	var val uint32 = 1
+	var searchVal uint32 = 2 // 完整搜索框
+	var taskViewVal uint32 = 1
 	if clean {
-		val = 0
+		searchVal = 0
+		taskViewVal = 0
 	}
-	ok1 := reportUcpdErr("SetTaskbarClean(SearchboxTaskbarMode)", utils.RegSetDWordE(registry.CURRENT_USER, searchUserPath, "SearchboxTaskbarMode", val))
-	ok2 := reportErr("SetTaskbarClean(ShowTaskViewButton)", utils.RegSetDWordE(registry.CURRENT_USER, explorerAdvPath, "ShowTaskViewButton", val))
+	ok1 := reportUcpdErr("SetTaskbarClean(SearchboxTaskbarMode)", utils.RegSetDWordE(registry.CURRENT_USER, searchUserPath, "SearchboxTaskbarMode", searchVal))
+	ok2 := reportErr("SetTaskbarClean(ShowTaskViewButton)", utils.RegSetDWordE(registry.CURRENT_USER, explorerAdvPath, "ShowTaskViewButton", taskViewVal))
 	return ok1 && ok2
 }
 
