@@ -374,14 +374,14 @@ func GetWidgetsStatus() bool {
 	return err != nil || v != 0
 }
 
-// reportUcpdErr 与 reportErr 类似，但在检测到系统启用了 UCPD 时补充引导说明
+// reportUcpdErr 与 reportErr 类似，但在检测到 UCPD 驱动正在运行时补充引导说明
 func reportUcpdErr(op string, err error) bool {
 	if err == nil {
 		return true
 	}
 	utils.Logf("[services] %s 失败: %v", op, err)
 	msg := fmt.Sprintf("%s: %v", op, err)
-	if HasUcpdService() && !GetDisableUcpdStatus() {
+	if isUcpdRunning() {
 		msg += "（可能被系统 UCPD 驱动拦截，请先在「安全与隐私」中禁用 UCPD 并重启电脑）"
 	}
 	utils.SetLastError(msg)
@@ -390,10 +390,10 @@ func reportUcpdErr(op string, err error) bool {
 
 // DisableWidgets 禁用 Windows 小组件：写组策略键
 func DisableWidgets() bool {
-	return reportUcpdErr("DisableWidgets", utils.RegSetDWordE(registry.LOCAL_MACHINE, widgetsPolicyPath, "AllowNewsAndInterests", 0))
+	return reportErr("DisableWidgets", utils.RegSetDWordE(registry.LOCAL_MACHINE, widgetsPolicyPath, "AllowNewsAndInterests", 0))
 }
 
 // EnableWidgets 恢复 Windows 小组件：删除组策略键（键本来不存在也算成功）
 func EnableWidgets() bool {
-	return reportUcpdErr("EnableWidgets", deleteIgnoringMissing(registry.LOCAL_MACHINE, widgetsPolicyPath, "AllowNewsAndInterests"))
+	return reportErr("EnableWidgets", deleteIgnoringMissing(registry.LOCAL_MACHINE, widgetsPolicyPath, "AllowNewsAndInterests"))
 }

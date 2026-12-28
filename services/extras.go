@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"unsafe"
 
+	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
 
@@ -647,6 +648,28 @@ const (
 func HasUcpdService() bool {
 	_, err := utils.RegReadDWord(registry.LOCAL_MACHINE, ucpdServiceRegPath, "Start")
 	return err == nil
+}
+
+// isUcpdRunning 通过 SCM 查询 UCPD 驱动当前是否处于运行状态
+func isUcpdRunning() bool {
+	hSCM, err := windows.OpenSCManager(nil, nil, windows.SC_MANAGER_CONNECT)
+	if err != nil {
+		return false
+	}
+	defer windows.CloseServiceHandle(hSCM)
+
+	name, _ := windows.UTF16PtrFromString("UCPD")
+	hSvc, err := windows.OpenService(hSCM, name, windows.SERVICE_QUERY_STATUS)
+	if err != nil {
+		return false
+	}
+	defer windows.CloseServiceHandle(hSvc)
+
+	var status windows.SERVICE_STATUS
+	if err := windows.QueryServiceStatus(hSvc, &status); err != nil {
+		return false
+	}
+	return status.CurrentState == windows.SERVICE_RUNNING
 }
 
 func GetDisableUcpdStatus() bool {
