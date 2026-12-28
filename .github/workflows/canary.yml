@@ -40,9 +40,16 @@ jobs:
         working-directory: frontend
         run: npx vue-tsc --noEmit -p tsconfig.app.json
 
+      - name: Compute Canary version
+        id: ver
+        shell: bash
+        run: |
+          BASE=$(grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' version.go | head -n1)
+          echo "version=${BASE}-canary.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
       - name: Build Windows exe (no UPX)
         run: |
-          wails build -tags webkit2_41 -o WinKit-canary.exe -ldflags="-s -w" -trimpath
+          wails build -tags webkit2_41 -o WinKit-canary.exe -ldflags="-s -w -X main.CurrentVersion=${{ steps.ver.outputs.version }}" -trimpath
 
       - name: Move canary tag to current commit
         shell: bash
@@ -56,12 +63,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: canary
-          name: Canary (Latest Build)
+          name: Canary (${{ steps.ver.outputs.version }})
           prerelease: true
           make_latest: false
           files: build/bin/WinKit-canary.exe
           body: |
             自动构建的金丝雀版本（未经过 UPX 压缩，用于快速验证最新提交）。
 
+            - **Version**: `${{ steps.ver.outputs.version }}`
             - **Commit**: `${{ github.sha }}`
             - **Message**: ${{ github.event.head_commit.message || 'manual dispatch' }}
