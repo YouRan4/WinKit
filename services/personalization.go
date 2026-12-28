@@ -326,7 +326,10 @@ func SetOldTaskManager(enable bool) bool {
 	}
 	source, target := taskManagerPath, taskManagerPath+".bak"
 	rename := func(from, to string) bool {
-		cmd := fmt.Sprintf(`Rename-Item -LiteralPath '%s' -NewName '%s' -Force`, from, filepath.Base(to))
+		cmd := fmt.Sprintf(
+			`Stop-Process -Name Taskmgr -Force -ErrorAction SilentlyContinue; if (Test-Path -LiteralPath '%s') { Remove-Item -LiteralPath '%s' -Recurse -Force }; Rename-Item -LiteralPath '%s' -NewName '%s' -Force`,
+			to, to, from, filepath.Base(to),
+		)
 		return utils.SuperExecuteString(cmd)
 	}
 	if enable {
@@ -335,11 +338,13 @@ func SetOldTaskManager(enable bool) bool {
 
 	if !utils.ValidPSArg(source) || !utils.ValidPSArg(target) {
 		utils.Logf("[services] SetOldTaskManager 拒绝执行：路径含非法字符")
+		utils.SetLastError("SetOldTaskManager: 路径含非法字符")
 		return false
 	}
 
 	if !rename(source, target) {
 		utils.Logf("[services] SetOldTaskManager 重命名失败: %s -> %s", source, target)
+		utils.SetLastError(fmt.Sprintf("SetOldTaskManager 重命名失败: %s -> %s", filepath.Base(source), filepath.Base(target)))
 		return false
 	}
 
@@ -370,12 +375,26 @@ func GetWidgetsStatus() bool {
 	return err != nil || v != 0
 }
 
+// reportUcpdErr 与 reportErr 类似，但在检测到系统启用了 UCPD 时补充引导说明
+func reportUcpdErr(op string, err error) bool {
+	if err == nil {
+		return true
+	}
+	utils.Logf("[services] %s 失败: %v", op, err)
+	msg := fmt.Sprintf("%s: %v", op, err)
+	if HasUcpdService() && !GetDisableUcpdStatus() {
+		msg += "（可能被系统 UCPD 驱动拦截，请先在「安全与隐私」中禁用 UCPD 并重启电脑）"
+	}
+	utils.SetLastError(msg)
+	return false
+}
+
 // DisableWidgets 禁用 Windows 小组件：写组策略键
 func DisableWidgets() bool {
-	return reportErr("DisableWidgets", utils.RegSetDWordE(registry.LOCAL_MACHINE, widgetsPolicyPath, "AllowNewsAndInterests", 0))
+	return reportUcpdErr("DisableWidgets", utils.RegSetDWordE(registry.LOCAL_MACHINE, widgetsPolicyPath, "AllowNewsAndInterests", 0))
 }
 
 // EnableWidgets 恢复 Windows 小组件：删除组策略键（键本来不存在也算成功）
 func EnableWidgets() bool {
-	return reportErr("EnableWidgets", deleteIgnoringMissing(registry.LOCAL_MACHINE, widgetsPolicyPath, "AllowNewsAndInterests"))
+	return reportUcpdErr("EnableWidgets", deleteIgnoringMissing(registry.LOCAL_MACHINE, widgetsPolicyPath, "AllowNewsAndInterests"))
 }

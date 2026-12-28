@@ -34,6 +34,8 @@
     "uacDesc": "User Account Control, limits app permissions for system changes",
     "uacNoDim": "Disable UAC Screen Dimming",
     "uacNoDimDesc": "Keep UAC prompts without dimming the desktop (avoids flicker and screen-capture interruption)",
+    "disableUcpd": "Disable UCPD Registry Protection (Reboot Required)",
+    "disableUcpdDesc": "Disable Windows User Choice Protection Driver (UCPD.sys) and its scheduled task so taskbar search box and widgets keys can be modified; takes effect after reboot",
     "vbs": "VBS",
     "vbsDesc": "Virtualization-Based Security, enhances system security with hardware virtualization",
     "memIntegrity": "Memory Integrity",
@@ -224,7 +226,7 @@
     "taskbarAlignLeft": "Align Taskbar Left",
     "taskbarAlignLeftDesc": "Switch Windows 11 taskbar alignment from center to left",
     "taskbarClean": "Declutter Taskbar",
-    "taskbarCleanDesc": "Hide taskbar search box and task view button",
+    "taskbarCleanDesc": "Hide taskbar search box and task view button (if access is denied on newer Win11, disable UCPD in Security & Privacy and reboot first)",
     "openThisPc": "Open Explorer to This PC",
     "openThisPcDesc": "Launch File Explorer directly to This PC instead of Home",
     "disableLockScreen": "Disable Lock Screen & Ads",
@@ -241,7 +243,7 @@
     "win11TaskManager": "Win11 New Task Manager",
     "win11TaskManagerDesc": "Enable or disable Win11 new Task Manager",
     "widgets": "Windows Widgets",
-    "widgetsDesc": "When disabled, the taskbar widgets button and panel are hidden"
+    "widgetsDesc": "When disabled, the taskbar widgets button and panel are hidden (if access is denied on newer Win11, disable UCPD in Security & Privacy and reboot first)"
   },
   "perf": {
     "restartRequired": "Restart required for changes to take effect",

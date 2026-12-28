@@ -645,3 +645,15 @@ export function UpdateCertificates() {
 export function UpdateKGL() {
   return window['go']['main']['App']['UpdateKGL']();
 }
+
+export function HasUcpdService() {
+  return window['go']['main']['App']['HasUcpdService']();
+}
+
+export function GetDisableUcpdStatus() {
+  return window['go']['main']['App']['GetDisableUcpdStatus']();
+}
+
+export function SetDisableUcpd(arg1) {
+  return window['go']['main']['App']['SetDisableUcpd'](arg1);
+}

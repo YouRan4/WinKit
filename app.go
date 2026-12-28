@@ -362,3 +362,6 @@ func (a *App) SetDisablePowerThrottling(d bool) bool   { return services.SetDisa
 func (a *App) HasAmdGpu() bool                         { return services.HasAmdGpu() }
 func (a *App) GetDisableAmdUlpsStatus() bool           { return services.GetDisableAmdUlpsStatus() }
 func (a *App) SetDisableAmdUlps(disable bool) bool     { return services.SetDisableAmdUlps(disable) }
+func (a *App) HasUcpdService() bool                    { return services.HasUcpdService() }
+func (a *App) GetDisableUcpdStatus() bool              { return services.GetDisableUcpdStatus() }
+func (a *App) SetDisableUcpd(disable bool) bool        { return services.SetDisableUcpd(disable) }

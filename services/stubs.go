@@ -174,3 +174,6 @@ func SetDisablePowerThrottling(d bool) bool    { return false }
 func HasAmdGpu() bool                          { return false }
 func GetDisableAmdUlpsStatus() bool            { return false }
 func SetDisableAmdUlps(disable bool) bool      { return false }
+func HasUcpdService() bool                     { return false }
+func GetDisableUcpdStatus() bool               { return false }
+func SetDisableUcpd(disable bool) bool         { return false }

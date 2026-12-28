@@ -218,7 +218,7 @@ func SetTaskbarClean(clean bool) bool {
 	if clean {
 		val = 0
 	}
-	ok1 := reportErr("SetTaskbarClean(SearchboxTaskbarMode)", utils.RegSetDWordE(registry.CURRENT_USER, searchUserPath, "SearchboxTaskbarMode", val))
+	ok1 := reportUcpdErr("SetTaskbarClean(SearchboxTaskbarMode)", utils.RegSetDWordE(registry.CURRENT_USER, searchUserPath, "SearchboxTaskbarMode", val))
 	ok2 := reportErr("SetTaskbarClean(ShowTaskViewButton)", utils.RegSetDWordE(registry.CURRENT_USER, explorerAdvPath, "ShowTaskViewButton", val))
 	return ok1 && ok2
 }
@@ -635,4 +635,36 @@ func SetDisableAmdUlps(disable bool) bool {
 		}
 	}
 	return ok
+}
+
+// --- UCPD（User Choice Protection Driver）检测与禁用/恢复 ---
+
+const (
+	ucpdServiceRegPath = `SYSTEM\CurrentControlSet\Services\UCPD`
+	ucpdVelocityTask   = `\Microsoft\Windows\AppxDeploymentClient\UCPD velocity`
+)
+
+func HasUcpdService() bool {
+	_, err := utils.RegReadDWord(registry.LOCAL_MACHINE, ucpdServiceRegPath, "Start")
+	return err == nil
+}
+
+func GetDisableUcpdStatus() bool {
+	v, err := utils.RegReadDWord(registry.LOCAL_MACHINE, ucpdServiceRegPath, "Start")
+	return err == nil && v == 4
+}
+
+func SetDisableUcpd(disable bool) bool {
+	var startVal uint32 = 1 // SERVICE_SYSTEM_START
+	taskFlag := "/Enable"
+	if disable {
+		startVal = 4 // SERVICE_DISABLED
+		taskFlag = "/Disable"
+	}
+	if !reportErr("SetDisableUcpd", utils.RegSetDWordE(registry.LOCAL_MACHINE, ucpdServiceRegPath, "Start", startVal)) {
+		return false
+	}
+	// 同步禁用或恢复 UCPD velocity 计划任务（任务不存在时静默忽略）
+	_ = utils.RunHide("schtasks", "/Change", "/TN", ucpdVelocityTask, taskFlag)
+	return true
 }

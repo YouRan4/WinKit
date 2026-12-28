@@ -12,6 +12,7 @@ import {
   ListIfeoEntries, AddIfeoEntry, RemoveIfeoEntry, GetRunningProcesses,
   GetCopilotDisabledStatus, SetCopilotDisabled,
   GetUacNoDimStatus, SetUacNoDim,
+  HasUcpdService, GetDisableUcpdStatus, SetDisableUcpd,
 } from '../../wailsjs/go/main/App'
 import WaitModal from '../components/WaitModal.vue'
 import { useNotify } from '../composables/useNotify'
@@ -99,9 +100,25 @@ const { value: uacNoDim, refresh: refreshUacNoDim, onUpdate: onUacNoDim, busy: u
   SetUacNoDim,
   () => i18n('sec.uacNoDim'),
 )
+const hasUcpd = ref(false)
+const { value: disableUcpd, refresh: refreshUcpd, onUpdate: onDisableUcpd, busy: ucpdBusy } = useBackendToggle(
+  GetDisableUcpdStatus,
+  SetDisableUcpd,
+  () => i18n('sec.disableUcpd'),
+)
 
 onMounted(async () => {
-  await Promise.all([refreshUac(), refreshUacNoDim(), refreshVbs(), refreshMemIntegrity(), refreshCopilot()])
+  await Promise.all([
+    refreshUac(),
+    refreshUacNoDim(),
+    refreshVbs(),
+    refreshMemIntegrity(),
+    refreshCopilot(),
+    HasUcpdService().then(async v => {
+      hasUcpd.value = v
+      if (v) await refreshUcpd()
+    }).catch(() => { hasUcpd.value = false }),
+  ])
   coreServicesDisabled.value = await GetCoreServicesDisabled()
   await loadIfeoEntries()
 })
@@ -340,6 +357,14 @@ async function onTelemetryToggle(v: boolean) {
           <div class="row-desc">{{ i18n('sec.memIntegrityDesc') }}</div>
         </div>
         <md-switch :selected="memIntegrity" :disabled="memIntegrityBusy" @change="onMemIntegrity(($event.target as any).selected)" />
+      </div>
+      <div v-if="hasUcpd" class="setting-row">
+        <MdIcon name="shield" :size="20" class="row-icon" />
+        <div>
+          <div class="row-label">{{ i18n('sec.disableUcpd') }}</div>
+          <div class="row-desc">{{ i18n('sec.disableUcpdDesc') }}</div>
+        </div>
+        <md-switch :selected="disableUcpd" :disabled="ucpdBusy" @change="onDisableUcpd(($event.target as any).selected)" />
       </div>
     </div>
 

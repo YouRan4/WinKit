@@ -322,3 +322,9 @@ export function UninstallEdge():Promise<string>;
 export function UpdateCertificates():Promise<string>;
 
 export function UpdateKGL():Promise<string>;
+
+export function HasUcpdService():Promise<boolean>;
+
+export function GetDisableUcpdStatus():Promise<boolean>;
+
+export function SetDisableUcpd(arg1:boolean):Promise<boolean>;
