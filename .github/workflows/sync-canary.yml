@@ -1,0 +1,28 @@
+name: Sync Master to Canary
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 每天北京时间 09:00（UTC 01:00）自动将 master 合并到 canary
+    - cron: '0 1 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Merge master into canary
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin master canary
+          git checkout -B canary origin/canary
+          git merge --no-edit origin/master
+          git push origin canary

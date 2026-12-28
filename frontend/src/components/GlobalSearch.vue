@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import MdIcon from './MdIcon.vue'
-import { searchIndex, type SearchEntry } from '../searchIndex'
 import { useNotify } from '../composables/useNotify'
 import { setThemeColor, applyThemeColor } from '../composables/useThemeColor'
 import {
@@ -17,8 +15,6 @@ import {
 } from '../../wailsjs/go/main/App'
 
 const { t: i18n } = useI18n()
-const router = useRouter()
-const route = useRoute()
 const notify = useNotify()
 
 interface CommandEntry {
@@ -29,10 +25,6 @@ interface CommandEntry {
   keywords: string
   run: () => Promise<void> | void
 }
-
-type PaletteItem =
-  | { kind: 'nav'; entry: SearchEntry }
-  | CommandEntry
 
 function setDarkMode(dark: boolean) {
   localStorage.setItem('winkit_theme', dark ? 'dark' : 'light')
@@ -98,35 +90,12 @@ const query = ref('')
 const activeIndex = ref(0)
 const inputEl = ref<HTMLInputElement | null>(null)
 
-function haystack(e: SearchEntry): string {
-  return [i18n(e.label), e.desc ? i18n(e.desc) : '', i18n(e.group), i18n(e.page)]
-    .join(' ')
-    .toLowerCase()
-}
-
-const results = computed<PaletteItem[]>(() => {
+const results = computed<CommandEntry[]>(() => {
   const raw = query.value.trim().toLowerCase()
-  const cmdOnly = raw.startsWith('>')
-  const q = cmdOnly ? raw.slice(1).trim() : raw
-
-  const matchedCmds: PaletteItem[] = commands.filter(c =>
-    !q || c.cmd.includes(q) || i18n(c.descKey).toLowerCase().includes(q) || c.keywords.includes(q),
-  )
-
-  if (cmdOnly) {
-    return matchedCmds.slice(0, 10)
-  }
-  if (!q) {
-    return [
-      ...commands.slice(0, 4),
-      ...searchIndex.slice(0, 5).map(entry => ({ kind: 'nav' as const, entry })),
-    ]
-  }
-  const matchedNav: PaletteItem[] = searchIndex
-    .filter(e => haystack(e).includes(q))
-    .map(entry => ({ kind: 'nav' as const, entry }))
-
-  return [...matchedCmds, ...matchedNav].slice(0, 10)
+  const q = raw.startsWith('>') ? raw.slice(1).trim() : raw
+  return commands
+    .filter(c => !q || c.cmd.includes(q) || i18n(c.descKey).toLowerCase().includes(q) || c.keywords.includes(q))
+    .slice(0, 12)
 })
 
 async function show() {
@@ -147,32 +116,9 @@ function move(step: number) {
   activeIndex.value = (activeIndex.value + step + n) % n
 }
 
-async function select(item: PaletteItem) {
+async function select(item: CommandEntry) {
   hide()
-  if (item.kind === 'cmd') {
-    await item.run()
-    return
-  }
-  const e = item.entry
-  if (route.path !== e.path) await router.push(e.path)
-  flashRow(i18n(e.label))
-}
-
-function flashRow(text: string) {
-  const deadline = Date.now() + 2000
-  const tick = () => {
-    const hit = Array.from(document.querySelectorAll<HTMLElement>('.row-label'))
-      .filter(el => (el.textContent || '').trim().startsWith(text))
-      .find(el => !el.closest('.page-leave-active, .page-leave-to'))
-    if (hit) {
-      hit.scrollIntoView({ block: 'center', behavior: 'smooth' })
-      hit.classList.add('search-hit')
-      setTimeout(() => hit.classList.remove('search-hit'), 1800)
-      return
-    }
-    if (Date.now() < deadline) requestAnimationFrame(tick)
-  }
-  requestAnimationFrame(tick)
+  await item.run()
 }
 
 function onKeydown(e: KeyboardEvent) {
@@ -221,23 +167,17 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           <div v-if="results.length" class="gs-list">
             <button
               v-for="(r, i) in results"
-              :key="r.kind === 'cmd' ? r.id : r.entry.path + r.entry.label"
+              :key="r.id"
               class="gs-item"
               :class="{ 'gs-item--active': i === activeIndex }"
               @click="select(r)"
               @mouseenter="activeIndex = i"
             >
-              <template v-if="r.kind === 'cmd'">
-                <span class="gs-cmd-wrap">
-                  <span class="gs-cmd-badge">CMD</span>
-                  <span class="gs-label gs-cmd-text">{{ r.cmd }}</span>
-                </span>
-                <span class="gs-meta">{{ i18n(r.descKey) }}</span>
-              </template>
-              <template v-else>
-                <span class="gs-label">{{ i18n(r.entry.label) }}</span>
-                <span class="gs-meta">{{ i18n(r.entry.page) }} · {{ i18n(r.entry.group) }}</span>
-              </template>
+              <span class="gs-cmd-wrap">
+                <span class="gs-cmd-badge">CMD</span>
+                <span class="gs-label gs-cmd-text">{{ r.cmd }}</span>
+              </span>
+              <span class="gs-meta">{{ i18n(r.descKey) }}</span>
             </button>
           </div>
           <div v-else class="gs-empty">{{ i18n('common.searchEmpty') }}</div>
