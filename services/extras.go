@@ -674,22 +674,21 @@ func isUcpdRunning() bool {
 	return status.CurrentState == windows.SERVICE_RUNNING
 }
 
-func GetDisableUcpdStatus() bool {
-	v, err := utils.RegReadDWord(registry.LOCAL_MACHINE, ucpdServiceRegPath, "Start")
-	return err == nil && v == 4
+func GetUcpdStatus() bool {
+	return isUcpdRunning()
 }
 
-func SetDisableUcpd(disable bool) bool {
-	var startVal uint32 = 1 // SERVICE_SYSTEM_START
-	taskFlag := "/Enable"
-	if disable {
-		startVal = 4 // SERVICE_DISABLED
-		taskFlag = "/Disable"
+func SetUcpdEnabled(enable bool) bool {
+	var startVal uint32 = 4 // SERVICE_DISABLED
+	taskFlag := "/Disable"
+	if enable {
+		startVal = 1 // SERVICE_SYSTEM_START
+		taskFlag = "/Enable"
 	}
-	if !reportErr("SetDisableUcpd", utils.RegSetDWordE(registry.LOCAL_MACHINE, ucpdServiceRegPath, "Start", startVal)) {
+	if !reportErr("SetUcpdEnabled", utils.RegSetDWordE(registry.LOCAL_MACHINE, ucpdServiceRegPath, "Start", startVal)) {
 		return false
 	}
-	// 同步禁用或恢复 UCPD velocity 计划任务（任务不存在时静默忽略）
+	// 同步启用或禁用 UCPD velocity 计划任务（任务不存在时静默忽略）
 	_ = utils.RunHide("schtasks", "/Change", "/TN", ucpdVelocityTask, taskFlag)
 	return true
 }

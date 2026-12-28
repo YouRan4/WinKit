@@ -12,7 +12,7 @@ import {
   ListIfeoEntries, AddIfeoEntry, RemoveIfeoEntry, GetRunningProcesses,
   GetCopilotDisabledStatus, SetCopilotDisabled,
   GetUacNoDimStatus, SetUacNoDim,
-  HasUcpdService, GetDisableUcpdStatus, SetDisableUcpd,
+  HasUcpdService, GetUcpdStatus, SetUcpdEnabled,
 } from '../../wailsjs/go/main/App'
 import WaitModal from '../components/WaitModal.vue'
 import { useNotify } from '../composables/useNotify'
@@ -101,10 +101,11 @@ const { value: uacNoDim, refresh: refreshUacNoDim, onUpdate: onUacNoDim, busy: u
   () => i18n('sec.uacNoDim'),
 )
 const hasUcpd = ref(false)
-const { value: disableUcpd, refresh: refreshUcpd, onUpdate: onDisableUcpd, busy: ucpdBusy } = useBackendToggle(
-  GetDisableUcpdStatus,
-  SetDisableUcpd,
-  () => i18n('sec.disableUcpd'),
+const { value: ucpdEnabled, refresh: refreshUcpd, onUpdate: onUcpd, busy: ucpdBusy } = useBackendToggle(
+  GetUcpdStatus,
+  SetUcpdEnabled,
+  () => i18n('sec.ucpd'),
+  () => notify.create({ title: i18n('sec.notifyTitle'), description: i18n('perf.restartRequired'), duration: 4000 }),
 )
 
 onMounted(async () => {
@@ -361,10 +362,10 @@ async function onTelemetryToggle(v: boolean) {
       <div v-if="hasUcpd" class="setting-row">
         <MdIcon name="shield" :size="20" class="row-icon" />
         <div>
-          <div class="row-label">{{ i18n('sec.disableUcpd') }}</div>
-          <div class="row-desc">{{ i18n('sec.disableUcpdDesc') }}</div>
+          <div class="row-label">{{ i18n('sec.ucpd') }}</div>
+          <div class="row-desc">{{ i18n('sec.ucpdDesc') }}</div>
         </div>
-        <md-switch :selected="disableUcpd" :disabled="ucpdBusy" @change="onDisableUcpd(($event.target as any).selected)" />
+        <md-switch :selected="ucpdEnabled" :disabled="ucpdBusy" @change="onUcpd(($event.target as any).selected)" />
       </div>
     </div>
 
