@@ -31,16 +31,20 @@ func GetCopilotDisabledStatus() bool {
 
 func SetCopilotDisabled(disable bool) bool {
 	if disable {
-		ok1 := utils.RegSetDWordE(registry.CURRENT_USER, copilotPolicyPath, "TurnOffWindowsCopilot", 1) == nil
-		ok2 := utils.RegSetDWordE(registry.LOCAL_MACHINE, copilotPolicyPath, "TurnOffWindowsCopilot", 1) == nil
+		err1 := utils.RegSetDWordE(registry.CURRENT_USER, copilotPolicyPath, "TurnOffWindowsCopilot", 1)
+		err2 := utils.RegSetDWordE(registry.LOCAL_MACHINE, copilotPolicyPath, "TurnOffWindowsCopilot", 1)
 		_ = utils.RegSetDWordE(registry.CURRENT_USER, aiDataPolicyPath, "DisableAIDataAnalysis", 1)
 		_ = utils.RegSetDWordE(registry.LOCAL_MACHINE, aiDataPolicyPath, "DisableAIDataAnalysis", 1)
-		return ok1 || ok2
+		if err1 != nil && err2 != nil {
+			reportErr("SetCopilotDisabled(HKCU)", err1)
+			return reportErr("SetCopilotDisabled(HKLM)", err2)
+		}
+		return true
 	}
-	_ = utils.RegDeleteValueE(registry.CURRENT_USER, copilotPolicyPath, "TurnOffWindowsCopilot")
-	_ = utils.RegDeleteValueE(registry.LOCAL_MACHINE, copilotPolicyPath, "TurnOffWindowsCopilot")
-	_ = utils.RegDeleteValueE(registry.CURRENT_USER, aiDataPolicyPath, "DisableAIDataAnalysis")
-	_ = utils.RegDeleteValueE(registry.LOCAL_MACHINE, aiDataPolicyPath, "DisableAIDataAnalysis")
+	_ = deleteIgnoringMissing(registry.CURRENT_USER, copilotPolicyPath, "TurnOffWindowsCopilot")
+	_ = deleteIgnoringMissing(registry.LOCAL_MACHINE, copilotPolicyPath, "TurnOffWindowsCopilot")
+	_ = deleteIgnoringMissing(registry.CURRENT_USER, aiDataPolicyPath, "DisableAIDataAnalysis")
+	_ = deleteIgnoringMissing(registry.LOCAL_MACHINE, aiDataPolicyPath, "DisableAIDataAnalysis")
 	return true
 }
 
@@ -62,12 +66,16 @@ func GetBackgroundAppsDisabledStatus() bool {
 
 func SetBackgroundAppsDisabled(disable bool) bool {
 	if disable {
-		ok1 := utils.RegSetDWordE(registry.CURRENT_USER, bgAppsUserPath, "GlobalUserDisabled", 1) == nil
-		ok2 := utils.RegSetDWordE(registry.LOCAL_MACHINE, bgAppsPolicyPath, "LetAppsRunInBackground", 2) == nil
-		return ok1 || ok2
+		err1 := utils.RegSetDWordE(registry.CURRENT_USER, bgAppsUserPath, "GlobalUserDisabled", 1)
+		err2 := utils.RegSetDWordE(registry.LOCAL_MACHINE, bgAppsPolicyPath, "LetAppsRunInBackground", 2)
+		if err1 != nil && err2 != nil {
+			reportErr("SetBackgroundAppsDisabled(HKCU)", err1)
+			return reportErr("SetBackgroundAppsDisabled(HKLM)", err2)
+		}
+		return true
 	}
-	_ = utils.RegDeleteValueE(registry.LOCAL_MACHINE, bgAppsPolicyPath, "LetAppsRunInBackground")
-	return utils.RegSetDWordE(registry.CURRENT_USER, bgAppsUserPath, "GlobalUserDisabled", 0) == nil
+	_ = deleteIgnoringMissing(registry.LOCAL_MACHINE, bgAppsPolicyPath, "LetAppsRunInBackground")
+	return reportErr("SetBackgroundAppsDisabled", utils.RegSetDWordE(registry.CURRENT_USER, bgAppsUserPath, "GlobalUserDisabled", 0))
 }
 
 func GetHagsStatus() bool {
@@ -80,7 +88,7 @@ func SetHags(enable bool) bool {
 	if enable {
 		val = 2
 	}
-	return utils.RegSetDWordE(registry.LOCAL_MACHINE, hagsRegPath, "HwSchMode", val) == nil
+	return reportErr("SetHags", utils.RegSetDWordE(registry.LOCAL_MACHINE, hagsRegPath, "HwSchMode", val))
 }
 
 func ClearTempFiles() string {
@@ -147,12 +155,16 @@ func GetBingSearchDisabledStatus() bool {
 
 func SetBingSearchDisabled(disable bool) bool {
 	if disable {
-		ok1 := utils.RegSetDWordE(registry.CURRENT_USER, explorerPolicyPath, "DisableSearchBoxSuggestions", 1) == nil
-		ok2 := utils.RegSetDWordE(registry.CURRENT_USER, searchUserPath, "BingSearchEnabled", 0) == nil
-		return ok1 || ok2
+		err1 := utils.RegSetDWordE(registry.CURRENT_USER, explorerPolicyPath, "DisableSearchBoxSuggestions", 1)
+		err2 := utils.RegSetDWordE(registry.CURRENT_USER, searchUserPath, "BingSearchEnabled", 0)
+		if err1 != nil && err2 != nil {
+			reportErr("SetBingSearchDisabled(Policy)", err1)
+			return reportErr("SetBingSearchDisabled(User)", err2)
+		}
+		return true
 	}
-	_ = utils.RegDeleteValueE(registry.CURRENT_USER, explorerPolicyPath, "DisableSearchBoxSuggestions")
-	_ = utils.RegDeleteValueE(registry.CURRENT_USER, searchUserPath, "BingSearchEnabled")
+	_ = deleteIgnoringMissing(registry.CURRENT_USER, explorerPolicyPath, "DisableSearchBoxSuggestions")
+	_ = deleteIgnoringMissing(registry.CURRENT_USER, searchUserPath, "BingSearchEnabled")
 	return true
 }
 
@@ -166,7 +178,7 @@ func SetShowFileExt(show bool) bool {
 	if show {
 		val = 0
 	}
-	return utils.RegSetDWordE(registry.CURRENT_USER, explorerAdvPath, "HideFileExt", val) == nil
+	return reportErr("SetShowFileExt", utils.RegSetDWordE(registry.CURRENT_USER, explorerAdvPath, "HideFileExt", val))
 }
 
 func GetShowHiddenFilesStatus() bool {
@@ -179,7 +191,7 @@ func SetShowHiddenFiles(show bool) bool {
 	if show {
 		val = 1
 	}
-	return utils.RegSetDWordE(registry.CURRENT_USER, explorerAdvPath, "Hidden", val) == nil
+	return reportErr("SetShowHiddenFiles", utils.RegSetDWordE(registry.CURRENT_USER, explorerAdvPath, "Hidden", val))
 }
 
 func GetTaskbarAlignLeftStatus() bool {
@@ -192,7 +204,7 @@ func SetTaskbarAlignLeft(left bool) bool {
 	if left {
 		val = 0
 	}
-	return utils.RegSetDWordE(registry.CURRENT_USER, explorerAdvPath, "TaskbarAl", val) == nil
+	return reportErr("SetTaskbarAlignLeft", utils.RegSetDWordE(registry.CURRENT_USER, explorerAdvPath, "TaskbarAl", val))
 }
 
 func GetTaskbarCleanStatus() bool {
@@ -202,13 +214,12 @@ func GetTaskbarCleanStatus() bool {
 }
 
 func SetTaskbarClean(clean bool) bool {
+	var val uint32 = 1
 	if clean {
-		ok1 := utils.RegSetDWordE(registry.CURRENT_USER, searchUserPath, "SearchboxTaskbarMode", 0) == nil
-		ok2 := utils.RegSetDWordE(registry.CURRENT_USER, explorerAdvPath, "ShowTaskViewButton", 0) == nil
-		return ok1 && ok2
+		val = 0
 	}
-	ok1 := utils.RegSetDWordE(registry.CURRENT_USER, searchUserPath, "SearchboxTaskbarMode", 1) == nil
-	ok2 := utils.RegSetDWordE(registry.CURRENT_USER, explorerAdvPath, "ShowTaskViewButton", 1) == nil
+	ok1 := reportErr("SetTaskbarClean(SearchboxTaskbarMode)", utils.RegSetDWordE(registry.CURRENT_USER, searchUserPath, "SearchboxTaskbarMode", val))
+	ok2 := reportErr("SetTaskbarClean(ShowTaskViewButton)", utils.RegSetDWordE(registry.CURRENT_USER, explorerAdvPath, "ShowTaskViewButton", val))
 	return ok1 && ok2
 }
 
@@ -238,9 +249,9 @@ func OpenSystemTool(tool string) bool {
 	case "sysdm":
 		cmd = exec.Command("control.exe", "sysdm.cpl")
 	default:
-		return false
+		return reportErr("OpenSystemTool", fmt.Errorf("未知系统工具 %q", tool))
 	}
-	return cmd.Start() == nil
+	return reportErr("OpenSystemTool("+tool+")", cmd.Start())
 }
 
 // --- 新增个性化与性能单点功能 ---
@@ -262,7 +273,7 @@ func SetOpenThisPc(enable bool) bool {
 	if enable {
 		val = 1
 	}
-	return utils.RegSetDWordE(registry.CURRENT_USER, explorerAdvPath, "LaunchTo", val) == nil
+	return reportErr("SetOpenThisPc", utils.RegSetDWordE(registry.CURRENT_USER, explorerAdvPath, "LaunchTo", val))
 }
 
 func GetDisableLockScreenStatus() bool {
@@ -272,12 +283,12 @@ func GetDisableLockScreenStatus() bool {
 
 func SetDisableLockScreen(disable bool) bool {
 	if disable {
-		ok := utils.RegSetDWordE(registry.LOCAL_MACHINE, lockScreenPolicyPath, "NoLockScreen", 1) == nil
+		ok := reportErr("SetDisableLockScreen", utils.RegSetDWordE(registry.LOCAL_MACHINE, lockScreenPolicyPath, "NoLockScreen", 1))
 		_ = utils.RegSetDWordE(registry.CURRENT_USER, contentDeliveryPath, "RotatingLockScreenEnabled", 0)
 		_ = utils.RegSetDWordE(registry.CURRENT_USER, contentDeliveryPath, "SubscribedContent-338387Enabled", 0)
 		return ok
 	}
-	ok := utils.RegDeleteValueE(registry.LOCAL_MACHINE, lockScreenPolicyPath, "NoLockScreen") == nil
+	ok := reportErr("SetDisableLockScreen", deleteIgnoringMissing(registry.LOCAL_MACHINE, lockScreenPolicyPath, "NoLockScreen"))
 	_ = utils.RegSetDWordE(registry.CURRENT_USER, contentDeliveryPath, "RotatingLockScreenEnabled", 1)
 	_ = utils.RegSetDWordE(registry.CURRENT_USER, contentDeliveryPath, "SubscribedContent-338387Enabled", 1)
 	return ok
@@ -300,13 +311,16 @@ func SetDisableMouseAccel(disable bool) bool {
 	}
 	user32 := syscall.NewLazyDLL("user32.dll")
 	proc := user32.NewProc("SystemParametersInfoW")
-	ret, _, _ := proc.Call(
+	ret, _, callErr := proc.Call(
 		uintptr(spiSetMouse),
 		0,
 		uintptr(unsafe.Pointer(&params[0])),
 		uintptr(spifUpdateIniFile|spifSendChange),
 	)
-	return ret != 0
+	if ret == 0 {
+		return reportErr("SetDisableMouseAccel", callErr)
+	}
+	return true
 }
 
 func GetPreventSleepStatus() bool {
@@ -338,19 +352,71 @@ func SetPreventSleep(prevent bool) bool {
 const (
 	stickyKeysRegPath = `Control Panel\Accessibility\StickyKeys`
 	fileSystemRegPath = `SYSTEM\CurrentControlSet\Control\FileSystem`
+
+	spiGetStickyKeys = 0x003A
+	spiSetStickyKeys = 0x003B
+	skfHotkeyActive  = 0x00000004
+	skfConfirmHotkey = 0x00000008
 )
 
+type stickyKeys struct {
+	cbSize  uint32
+	dwFlags uint32
+}
+
+func getStickyKeysStruct() (stickyKeys, error) {
+	sk := stickyKeys{cbSize: uint32(unsafe.Sizeof(stickyKeys{}))}
+	user32 := syscall.NewLazyDLL("user32.dll")
+	proc := user32.NewProc("SystemParametersInfoW")
+	ret, _, err := proc.Call(
+		uintptr(spiGetStickyKeys),
+		uintptr(sk.cbSize),
+		uintptr(unsafe.Pointer(&sk)),
+		0,
+	)
+	if ret == 0 {
+		return sk, err
+	}
+	return sk, nil
+}
+
 func GetDisableStickyKeysStatus() bool {
+	if sk, err := getStickyKeysStruct(); err == nil {
+		return (sk.dwFlags & skfHotkeyActive) == 0
+	}
 	v, _, err := utils.RegReadString(registry.CURRENT_USER, stickyKeysRegPath, "Flags")
 	return err == nil && v == "506"
 }
 
 func SetDisableStickyKeys(disable bool) bool {
-	val := "510"
-	if disable {
-		val = "506"
+	const (
+		spifUpdateIniFile = 0x01
+		spifSendChange    = 0x02
+	)
+	sk, err := getStickyKeysStruct()
+	if err != nil {
+		sk = stickyKeys{
+			cbSize:  uint32(unsafe.Sizeof(stickyKeys{})),
+			dwFlags: 510,
+		}
 	}
-	return utils.RegWriteStringE(registry.CURRENT_USER, stickyKeysRegPath, "Flags", val) == nil
+	if disable {
+		sk.dwFlags &^= skfHotkeyActive | skfConfirmHotkey
+	} else {
+		sk.dwFlags |= skfHotkeyActive | skfConfirmHotkey
+	}
+	user32 := syscall.NewLazyDLL("user32.dll")
+	proc := user32.NewProc("SystemParametersInfoW")
+	ret, _, callErr := proc.Call(
+		uintptr(spiSetStickyKeys),
+		uintptr(sk.cbSize),
+		uintptr(unsafe.Pointer(&sk)),
+		uintptr(spifUpdateIniFile|spifSendChange),
+	)
+	if ret == 0 {
+		return reportErr("SetDisableStickyKeys", callErr)
+	}
+	return true
 }
 
 func GetLongPathsStatus() bool {
@@ -363,7 +429,7 @@ func SetLongPaths(enable bool) bool {
 	if enable {
 		val = 1
 	}
-	return utils.RegSetDWordE(registry.LOCAL_MACHINE, fileSystemRegPath, "LongPathsEnabled", val) == nil
+	return reportErr("SetLongPaths", utils.RegSetDWordE(registry.LOCAL_MACHINE, fileSystemRegPath, "LongPathsEnabled", val))
 }
 
 func RebuildIconCache() bool {
@@ -379,7 +445,7 @@ Start-Process explorer.exe
 `
 	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps)
 	utils.HideWindow(cmd)
-	return cmd.Run() == nil
+	return reportErr("RebuildIconCache", cmd.Run())
 }
 
 // --- 桌面此电脑 / 隐藏 OneDrive 侧边栏 / UTC 硬件时钟 ---
@@ -401,7 +467,7 @@ func SetDesktopThisPc(show bool) bool {
 	if show {
 		val = 0
 	}
-	return utils.RegSetDWordE(registry.CURRENT_USER, desktopIconsPath, thisPcClsid, val) == nil
+	return reportErr("SetDesktopThisPc", utils.RegSetDWordE(registry.CURRENT_USER, desktopIconsPath, thisPcClsid, val))
 }
 
 func GetHideOneDriveNavStatus() bool {
@@ -414,7 +480,7 @@ func SetHideOneDriveNav(hide bool) bool {
 	if hide {
 		val = 0
 	}
-	return utils.RegSetDWordE(registry.CURRENT_USER, oneDriveClsid, "System.IsPinnedToNameSpaceTree", val) == nil
+	return reportErr("SetHideOneDriveNav", utils.RegSetDWordE(registry.CURRENT_USER, oneDriveClsid, "System.IsPinnedToNameSpaceTree", val))
 }
 
 func GetUtcTimeStatus() bool {
@@ -427,7 +493,7 @@ func SetUtcTime(enable bool) bool {
 	if enable {
 		val = 1
 	}
-	return utils.RegSetDWordE(registry.LOCAL_MACHINE, timeZoneRegPath, "RealTimeIsUniversal", val) == nil
+	return reportErr("SetUtcTime", utils.RegSetDWordE(registry.LOCAL_MACHINE, timeZoneRegPath, "RealTimeIsUniversal", val))
 }
 
 // --- 社区高频痛点：静默推广应用 / 传递优化 / UAC 不变暗 / 更新防重启 / 电源节流 ---
@@ -449,7 +515,7 @@ func SetDisableSilentApps(disable bool) bool {
 	if disable {
 		val = 0
 	}
-	ok1 := utils.RegSetDWordE(registry.CURRENT_USER, contentDeliveryPath, "SilentInstalledAppsEnabled", val) == nil
+	ok1 := reportErr("SetDisableSilentApps", utils.RegSetDWordE(registry.CURRENT_USER, contentDeliveryPath, "SilentInstalledAppsEnabled", val))
 	_ = utils.RegSetDWordE(registry.CURRENT_USER, contentDeliveryPath, "ContentDeliveryAllowed", val)
 	_ = utils.RegSetDWordE(registry.CURRENT_USER, contentDeliveryPath, "OemPreInstalledAppsEnabled", val)
 	_ = utils.RegSetDWordE(registry.CURRENT_USER, contentDeliveryPath, "PreInstalledAppsEnabled", val)
@@ -463,9 +529,9 @@ func GetDisableDeliveryOptStatus() bool {
 
 func SetDisableDeliveryOpt(disable bool) bool {
 	if disable {
-		return utils.RegSetDWordE(registry.LOCAL_MACHINE, deliveryOptPolicyPath, "DODownloadMode", 0) == nil
+		return reportErr("SetDisableDeliveryOpt", utils.RegSetDWordE(registry.LOCAL_MACHINE, deliveryOptPolicyPath, "DODownloadMode", 0))
 	}
-	return utils.RegDeleteValueE(registry.LOCAL_MACHINE, deliveryOptPolicyPath, "DODownloadMode") == nil
+	return reportErr("SetDisableDeliveryOpt", deleteIgnoringMissing(registry.LOCAL_MACHINE, deliveryOptPolicyPath, "DODownloadMode"))
 }
 
 func GetUacNoDimStatus() bool {
@@ -478,7 +544,7 @@ func SetUacNoDim(noDim bool) bool {
 	if noDim {
 		val = 0
 	}
-	return utils.RegSetDWordE(registry.LOCAL_MACHINE, uacSystemPolicyPath, "PromptOnSecureDesktop", val) == nil
+	return reportErr("SetUacNoDim", utils.RegSetDWordE(registry.LOCAL_MACHINE, uacSystemPolicyPath, "PromptOnSecureDesktop", val))
 }
 
 func GetNoAutoRebootStatus() bool {
@@ -488,9 +554,9 @@ func GetNoAutoRebootStatus() bool {
 
 func SetNoAutoReboot(enable bool) bool {
 	if enable {
-		return utils.RegSetDWordE(registry.LOCAL_MACHINE, wuAuPolicyPath, "NoAutoRebootWithLoggedOnUsers", 1) == nil
+		return reportErr("SetNoAutoReboot", utils.RegSetDWordE(registry.LOCAL_MACHINE, wuAuPolicyPath, "NoAutoRebootWithLoggedOnUsers", 1))
 	}
-	return utils.RegDeleteValueE(registry.LOCAL_MACHINE, wuAuPolicyPath, "NoAutoRebootWithLoggedOnUsers") == nil
+	return reportErr("SetNoAutoReboot", deleteIgnoringMissing(registry.LOCAL_MACHINE, wuAuPolicyPath, "NoAutoRebootWithLoggedOnUsers"))
 }
 
 func GetDisablePowerThrottlingStatus() bool {
@@ -500,9 +566,9 @@ func GetDisablePowerThrottlingStatus() bool {
 
 func SetDisablePowerThrottling(disable bool) bool {
 	if disable {
-		return utils.RegSetDWordE(registry.LOCAL_MACHINE, powerThrottlingPath, "PowerThrottlingOff", 1) == nil
+		return reportErr("SetDisablePowerThrottling", utils.RegSetDWordE(registry.LOCAL_MACHINE, powerThrottlingPath, "PowerThrottlingOff", 1))
 	}
-	return utils.RegDeleteValueE(registry.LOCAL_MACHINE, powerThrottlingPath, "PowerThrottlingOff") == nil
+	return reportErr("SetDisablePowerThrottling", deleteIgnoringMissing(registry.LOCAL_MACHINE, powerThrottlingPath, "PowerThrottlingOff"))
 }
 
 // --- 实验性功能：关闭 AMD ULPS ---
@@ -551,8 +617,7 @@ func GetDisableAmdUlpsStatus() bool {
 func SetDisableAmdUlps(disable bool) bool {
 	keys := findAmdUlpsSubkeys()
 	if len(keys) == 0 {
-		utils.Logf("[services] SetDisableAmdUlps: 未检测到包含 EnableUlps 的 AMD 显卡驱动注册表项")
-		return false
+		return reportErr("SetDisableAmdUlps", fmt.Errorf("未检测到包含 EnableUlps 的 AMD 显卡驱动注册表项"))
 	}
 	var val uint32 = 1
 	strVal := "1"
@@ -562,7 +627,7 @@ func SetDisableAmdUlps(disable bool) bool {
 	}
 	ok := true
 	for _, subPath := range keys {
-		if utils.RegSetDWordE(registry.LOCAL_MACHINE, subPath, "EnableUlps", val) != nil {
+		if !reportErr("SetDisableAmdUlps("+subPath+")", utils.RegSetDWordE(registry.LOCAL_MACHINE, subPath, "EnableUlps", val)) {
 			ok = false
 		}
 		if _, _, err := utils.RegReadString(registry.LOCAL_MACHINE, subPath, "EnableUlps_NA"); err == nil {

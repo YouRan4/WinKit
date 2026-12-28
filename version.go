@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-const CurrentVersion = "v2.0.0"
+const CurrentVersion = "v2.0.1"
 
 func parseVersion(v string) (major, minor, patch int, err error) {
 	orig := v

@@ -2,6 +2,14 @@
 
 ---
 
+## v2.0.1
+
+### 修复
+- **禁用粘滞键弹窗立即生效**：改用 Win32 API `SystemParametersInfoW`（`SPI_GETSTICKYKEYS` / `SPI_SETSTICKYKEYS` + `SPIF_UPDATEINIFILE | SPIF_SENDCHANGE`）更新粘滞键快捷键标志位，解决仅写注册表在当前会话不生效及状态判断写死 `Flags == "506"` 的问题
+- **补全错误日志与提示上报**：为 `services/extras.go` 中的「精简任务栏按钮」及其他新增开关/工具方法统一接入 `reportErr`，写入失败时同步记录到 `app.log` 并在前端提示具体错误信息；恢复/删除注册表值处改为忽略不存在的键避免误报
+
+---
+
 ## v2.0.0
 
 ### 品牌与设计重塑
