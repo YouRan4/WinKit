@@ -270,10 +270,36 @@ func ExecuteStringTimeout(s string, timeout time.Duration) bool {
 // 约定：脚本只能由受控常量拼接；任何拼入脚本的动态值必须先用 ValidPSArg 校验
 // （SetOldTaskManager 已如此实现），否则它就是以 TI 权限执行任意命令的入口。
 func SuperExecuteString(s string) bool {
-	cmd := exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
-		"-EncodedCommand", psEncode(s))
+	ts := time.Now().UnixNano()
+	scriptFile := filepath.Join(os.TempDir(), fmt.Sprintf("winkit_ti_%d.ps1", ts))
+	errFile := filepath.Join(os.TempDir(), fmt.Sprintf("winkit_ti_err_%d.txt", ts))
+	defer os.Remove(scriptFile)
+	defer os.Remove(errFile)
+	// 用 try/catch 将 PowerShell 真实异常写入临时文件，并改用 -File 执行，
+	// 避免 -EncodedCommand 过长超过 CreateProcessWithTokenW 的 1024 字符命令行上限
+	escapedErrFile := strings.ReplaceAll(errFile, "'", "''")
+	wrapped := fmt.Sprintf(
+		"$ErrorActionPreference = 'Stop'\ntry {\n%s\n} catch {\n($_ | Out-String) | Set-Content -LiteralPath '%s' -Encoding UTF8\nexit 1\n}",
+		s, escapedErrFile,
+	)
+	if err := os.WriteFile(scriptFile, append([]byte{0xef, 0xbb, 0xbf}, []byte(wrapped)...), 0600); err != nil {
+		Logf("[exec] SuperExecuteString 写入临时脚本失败: %v", err)
+		SetLastError(fmt.Sprintf("SuperExecuteString: %v", err))
+		return false
+	}
+	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", scriptFile)
 	if err := tilauncher.RunAsTrustedInstaller(cmd); err != nil {
-		Logf("[exec] SuperExecuteString 失败: %v", err)
+		detail := ""
+		if b, readErr := os.ReadFile(errFile); readErr == nil {
+			detail = strings.TrimSpace(strings.TrimPrefix(string(b), "\xef\xbb\xbf"))
+		}
+		if detail != "" {
+			Logf("[exec] SuperExecuteString 失败: %v | 输出: %s", err, detail)
+			SetLastError(detail)
+		} else {
+			Logf("[exec] SuperExecuteString 失败: %v", err)
+			SetLastError(fmt.Sprintf("SuperExecuteString: %v", err))
+		}
 		return false
 	}
 	return true

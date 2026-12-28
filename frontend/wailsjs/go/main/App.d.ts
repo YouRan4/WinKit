@@ -325,6 +325,6 @@ export function UpdateKGL():Promise<string>;
 
 export function HasUcpdService():Promise<boolean>;
 
-export function GetDisableUcpdStatus():Promise<boolean>;
+export function GetUcpdStatus():Promise<boolean>;
 
-export function SetDisableUcpd(arg1:boolean):Promise<boolean>;
+export function SetUcpdEnabled(arg1:boolean):Promise<boolean>;

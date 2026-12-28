@@ -2,6 +2,16 @@
 
 ---
 
+## v2.1.1
+
+### 优化与修复
+- **UCPD 开关状态改为实时运行态**：[`GetUcpdStatus`] 通过 Windows SCM 查询 `UCPD` 驱动当前是否处于运行状态（运行即为开、未运行即为关），切换后弹窗提示需重启生效，并精简说明文案、解耦 Windows 小组件提示
+- **精简任务栏按钮恢复完整搜索框**：关闭「精简任务栏按钮」时将 `SearchboxTaskbarMode` 恢复为 `2`（完整搜索框）
+- **TrustedInstaller PowerShell 异常日志**：`SuperExecuteString` 改为通过临时 `.ps1` 文件（`-File`）配合 `try/catch` 执行，避开 `CreateProcessWithTokenW` 的 1024 字符命令行上限，并将 PowerShell 真实报错写入 `app.log` 与 `LastError`；`SetOldTaskManager` 结束 `Taskmgr.exe` 后增加短暂等待避免文件句柄未释放
+- **文档调整**：将英文 README 设为仓库默认 `README.md`，中文 README 调整为 `README_ZH.md`
+
+---
+
 ## v2.1.0
 
 ### 新增

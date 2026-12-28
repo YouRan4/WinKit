@@ -34,8 +34,8 @@
     "uacDesc": "用户帐户控制，限制应用对系统更改的权限",
     "uacNoDim": "关闭 UAC 提权时屏幕变暗",
     "uacNoDimDesc": "保留 UAC 安全确认框，但不切换安全桌面（避免黑屏闪烁与打断录屏）",
-    "disableUcpd": "禁用 UCPD 注册表保护（需重启）",
-    "disableUcpdDesc": "禁用 Windows 用户选择保护驱动（UCPD.sys）及其自启任务，解决任务栏搜索框、小组件等键值被内核拒绝写入的问题；需重启后生效",
+    "ucpd": "UCPD 注册表保护",
+    "ucpdDesc": "Windows 用户选择保护驱动（UCPD.sys）当前运行状态；关闭将禁用该驱动及自启计划任务，解除内核对受保护注册表键的写入拦截",
     "vbs": "VBS",
     "vbsDesc": "基于虚拟化的安全，使用硬件虚拟化增强系统安全",
     "memIntegrity": "内存完整性",
@@ -243,7 +243,7 @@
     "win11TaskManager": "Win11新版任务管理器",
     "win11TaskManagerDesc": "启用/禁用 Win11 新版任务管理器",
     "widgets": "Windows 小组件",
-    "widgetsDesc": "禁用后任务栏小组件按钮与面板隐藏（新版 Win11 若提示拒绝访问，需先在「安全与隐私」中禁用 UCPD 并重启）"
+    "widgetsDesc": "禁用后任务栏小组件按钮与面板隐藏"
   },
   "perf": {
     "restartRequired": "需要重启系统才能生效",

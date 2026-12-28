@@ -650,10 +650,10 @@ export function HasUcpdService() {
   return window['go']['main']['App']['HasUcpdService']();
 }
 
-export function GetDisableUcpdStatus() {
-  return window['go']['main']['App']['GetDisableUcpdStatus']();
+export function GetUcpdStatus() {
+  return window['go']['main']['App']['GetUcpdStatus']();
 }
 
-export function SetDisableUcpd(arg1) {
-  return window['go']['main']['App']['SetDisableUcpd'](arg1);
+export function SetUcpdEnabled(arg1) {
+  return window['go']['main']['App']['SetUcpdEnabled'](arg1);
 }

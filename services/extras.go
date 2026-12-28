@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"unsafe"
 
+	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
 
@@ -214,12 +215,14 @@ func GetTaskbarCleanStatus() bool {
 }
 
 func SetTaskbarClean(clean bool) bool {
-	var val uint32 = 1
+	var searchVal uint32 = 2 // 完整搜索框
+	var taskViewVal uint32 = 1
 	if clean {
-		val = 0
+		searchVal = 0
+		taskViewVal = 0
 	}
-	ok1 := reportUcpdErr("SetTaskbarClean(SearchboxTaskbarMode)", utils.RegSetDWordE(registry.CURRENT_USER, searchUserPath, "SearchboxTaskbarMode", val))
-	ok2 := reportErr("SetTaskbarClean(ShowTaskViewButton)", utils.RegSetDWordE(registry.CURRENT_USER, explorerAdvPath, "ShowTaskViewButton", val))
+	ok1 := reportUcpdErr("SetTaskbarClean(SearchboxTaskbarMode)", utils.RegSetDWordE(registry.CURRENT_USER, searchUserPath, "SearchboxTaskbarMode", searchVal))
+	ok2 := reportErr("SetTaskbarClean(ShowTaskViewButton)", utils.RegSetDWordE(registry.CURRENT_USER, explorerAdvPath, "ShowTaskViewButton", taskViewVal))
 	return ok1 && ok2
 }
 
@@ -649,22 +652,43 @@ func HasUcpdService() bool {
 	return err == nil
 }
 
-func GetDisableUcpdStatus() bool {
-	v, err := utils.RegReadDWord(registry.LOCAL_MACHINE, ucpdServiceRegPath, "Start")
-	return err == nil && v == 4
-}
-
-func SetDisableUcpd(disable bool) bool {
-	var startVal uint32 = 1 // SERVICE_SYSTEM_START
-	taskFlag := "/Enable"
-	if disable {
-		startVal = 4 // SERVICE_DISABLED
-		taskFlag = "/Disable"
-	}
-	if !reportErr("SetDisableUcpd", utils.RegSetDWordE(registry.LOCAL_MACHINE, ucpdServiceRegPath, "Start", startVal)) {
+// isUcpdRunning 通过 SCM 查询 UCPD 驱动当前是否处于运行状态
+func isUcpdRunning() bool {
+	hSCM, err := windows.OpenSCManager(nil, nil, windows.SC_MANAGER_CONNECT)
+	if err != nil {
 		return false
 	}
-	// 同步禁用或恢复 UCPD velocity 计划任务（任务不存在时静默忽略）
+	defer windows.CloseServiceHandle(hSCM)
+
+	name, _ := windows.UTF16PtrFromString("UCPD")
+	hSvc, err := windows.OpenService(hSCM, name, windows.SERVICE_QUERY_STATUS)
+	if err != nil {
+		return false
+	}
+	defer windows.CloseServiceHandle(hSvc)
+
+	var status windows.SERVICE_STATUS
+	if err := windows.QueryServiceStatus(hSvc, &status); err != nil {
+		return false
+	}
+	return status.CurrentState == windows.SERVICE_RUNNING
+}
+
+func GetUcpdStatus() bool {
+	return isUcpdRunning()
+}
+
+func SetUcpdEnabled(enable bool) bool {
+	var startVal uint32 = 4 // SERVICE_DISABLED
+	taskFlag := "/Disable"
+	if enable {
+		startVal = 1 // SERVICE_SYSTEM_START
+		taskFlag = "/Enable"
+	}
+	if !reportErr("SetUcpdEnabled", utils.RegSetDWordE(registry.LOCAL_MACHINE, ucpdServiceRegPath, "Start", startVal)) {
+		return false
+	}
+	// 同步启用或禁用 UCPD velocity 计划任务（任务不存在时静默忽略）
 	_ = utils.RunHide("schtasks", "/Change", "/TN", ucpdVelocityTask, taskFlag)
 	return true
 }
