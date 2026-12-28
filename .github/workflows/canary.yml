@@ -57,7 +57,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -f canary "${GITHUB_SHA}"
-          git push -f origin canary
+          git push -f origin refs/tags/canary
 
       - name: Update Canary Release
         uses: softprops/action-gh-release@v2
