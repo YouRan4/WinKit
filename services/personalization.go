@@ -327,7 +327,7 @@ func SetOldTaskManager(enable bool) bool {
 	source, target := taskManagerPath, taskManagerPath+".bak"
 	rename := func(from, to string) bool {
 		cmd := fmt.Sprintf(
-			`Stop-Process -Name Taskmgr -Force -ErrorAction SilentlyContinue; if (Test-Path -LiteralPath '%s') { Remove-Item -LiteralPath '%s' -Recurse -Force }; Rename-Item -LiteralPath '%s' -NewName '%s' -Force`,
+			`Stop-Process -Name Taskmgr -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 300; if (Test-Path -LiteralPath '%s') { Remove-Item -LiteralPath '%s' -Recurse -Force }; Rename-Item -LiteralPath '%s' -NewName '%s' -Force`,
 			to, to, from, filepath.Base(to),
 		)
 		return utils.SuperExecuteString(cmd)
@@ -344,7 +344,6 @@ func SetOldTaskManager(enable bool) bool {
 
 	if !rename(source, target) {
 		utils.Logf("[services] SetOldTaskManager 重命名失败: %s -> %s", source, target)
-		utils.SetLastError(fmt.Sprintf("SetOldTaskManager 重命名失败: %s -> %s", filepath.Base(source), filepath.Base(target)))
 		return false
 	}
 

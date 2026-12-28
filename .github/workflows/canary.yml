@@ -1,0 +1,67 @@
+name: Canary Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['master']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: canary-build
+  cancel-in-progress: true
+
+jobs:
+  canary:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install Wails
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm install && npm run build
+
+      - name: Typecheck frontend
+        working-directory: frontend
+        run: npx vue-tsc --noEmit -p tsconfig.app.json
+
+      - name: Build Windows exe (no UPX)
+        run: |
+          wails build -tags webkit2_41 -o WinKit-canary.exe -ldflags="-s -w" -trimpath
+
+      - name: Move canary tag to current commit
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f canary "${GITHUB_SHA}"
+          git push -f origin canary
+
+      - name: Update Canary Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: canary
+          name: Canary (Latest Build)
+          prerelease: true
+          make_latest: false
+          files: build/bin/WinKit-canary.exe
+          body: |
+            自动构建的金丝雀版本（未经过 UPX 压缩，用于快速验证最新提交）。
+
+            - **Commit**: `${{ github.sha }}`
+            - **Message**: ${{ github.event.head_commit.message || 'manual dispatch' }}

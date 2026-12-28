@@ -270,10 +270,28 @@ func ExecuteStringTimeout(s string, timeout time.Duration) bool {
 // 约定：脚本只能由受控常量拼接；任何拼入脚本的动态值必须先用 ValidPSArg 校验
 // （SetOldTaskManager 已如此实现），否则它就是以 TI 权限执行任意命令的入口。
 func SuperExecuteString(s string) bool {
-	cmd := exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
-		"-EncodedCommand", psEncode(s))
+	errFile := filepath.Join(os.TempDir(), fmt.Sprintf("winkit_ti_err_%d.txt", time.Now().UnixNano()))
+	defer os.Remove(errFile)
+	// 用 try/catch 将 PowerShell 真实异常写入临时文件，避免 TI 启动子进程不接管 stderr 时丢失报错信息
+	escapedErrFile := strings.ReplaceAll(errFile, "'", "''")
+	wrapped := fmt.Sprintf(
+		"$ErrorActionPreference = 'Stop'\ntry {\n%s\n} catch {\n($_ | Out-String) | Set-Content -LiteralPath '%s' -Encoding UTF8\nexit 1\n}",
+		s, escapedErrFile,
+	)
+	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+		"-EncodedCommand", psEncode(wrapped))
 	if err := tilauncher.RunAsTrustedInstaller(cmd); err != nil {
-		Logf("[exec] SuperExecuteString 失败: %v", err)
+		detail := ""
+		if b, readErr := os.ReadFile(errFile); readErr == nil {
+			detail = strings.TrimSpace(strings.TrimPrefix(string(b), "\xef\xbb\xbf"))
+		}
+		if detail != "" {
+			Logf("[exec] SuperExecuteString 失败: %v | 输出: %s", err, detail)
+			SetLastError(detail)
+		} else {
+			Logf("[exec] SuperExecuteString 失败: %v", err)
+			SetLastError(fmt.Sprintf("SuperExecuteString: %v", err))
+		}
 		return false
 	}
 	return true
