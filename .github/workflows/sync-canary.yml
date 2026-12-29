@@ -22,7 +22,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin master canary
-          git checkout -B canary origin/canary
-          git merge --no-edit origin/master
-          git push origin canary
+          git fetch origin refs/heads/master:refs/remotes/origin/master refs/heads/canary:refs/remotes/origin/canary
+          git checkout -B canary refs/remotes/origin/canary
+          git merge --no-edit refs/remotes/origin/master
+          git push origin HEAD:refs/heads/canary
