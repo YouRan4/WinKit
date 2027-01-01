@@ -7,10 +7,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
+	"time"
 
 	"WinKit/services"
 	"WinKit/utils"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 type App struct {
@@ -426,3 +430,57 @@ func (a *App) SetDisableStartupDelay(disable bool) bool { return services.SetDis
 func (a *App) GetTaskbarSecondsStatus() bool            { return services.GetTaskbarSecondsStatus() }
 func (a *App) SetTaskbarSeconds(show bool) bool         { return services.SetTaskbarSeconds(show) }
 func (a *App) AnalyzeBsodLogs() string                  { return services.AnalyzeBsodLogs() }
+
+// .winkit 专属格式编解码与保存弹窗
+func (a *App) DecodeWinkitBase64(b64 string) string { return services.DecodeWinkitBase64(b64) }
+func (a *App) LoadBuiltinPreset(id string) string  { return services.LoadBuiltinPreset(id) }
+func (a *App) TakePendingWinkitFile() string        { return services.TakePendingWinkitFile() }
+func (a *App) SaveWinkitFileDialog(jsonPayload string) string {
+	if a.ctx == nil {
+		return ""
+	}
+	defaultName := fmt.Sprintf("winkit-automation-%s.winkit", time.Now().Format("2006-01-02"))
+	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		Title:           "保存 WinKit 自动化方案",
+		DefaultFilename: defaultName,
+		Filters: []runtime.FileFilter{
+			{DisplayName: "WinKit 自动化方案 (*.winkit)", Pattern: "*.winkit"},
+		},
+	})
+	if err != nil || path == "" {
+		return ""
+	}
+	if !strings.HasSuffix(strings.ToLower(path), ".winkit") {
+		path += ".winkit"
+	}
+	if err := os.WriteFile(path, services.EncodeWinkitBytes(jsonPayload), 0644); err != nil {
+		utils.Logf("[winkit-file] 保存失败 %s: %v", path, err)
+		return "err:" + err.Error()
+	}
+	return path
+}
+
+func (a *App) OpenWinkitFileDialog() string {
+	if a.ctx == nil {
+		return ""
+	}
+	path, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+		Title: "加载 WinKit 自动化方案",
+		Filters: []runtime.FileFilter{
+			{DisplayName: "WinKit 自动化方案 (*.winkit)", Pattern: "*.winkit"},
+		},
+	})
+	if err != nil || path == "" {
+		return ""
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		utils.Logf("[winkit-file] 读取失败 %s: %v", path, err)
+		return "err:" + err.Error()
+	}
+	decoded, err := services.DecodeWinkitBytes(raw)
+	if err != nil {
+		return "err:" + err.Error()
+	}
+	return decoded
+}

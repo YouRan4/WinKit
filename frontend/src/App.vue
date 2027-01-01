@@ -8,7 +8,8 @@ import { initThemeColor, applyThemeColor } from './composables/useThemeColor'
 import { explorerRestartPrompt } from './composables/useExplorerRestartPrompt'
 import { useNotify } from './composables/useNotify'
 import GlobalSearch from './components/GlobalSearch.vue'
-import { RestartExplorer, EnsureInitialRestorePoint } from '../wailsjs/go/main/App'
+import { RestartExplorer, EnsureInitialRestorePoint, TakePendingWinkitFile } from '../wailsjs/go/main/App'
+import { EventsOn } from '../wailsjs/runtime/runtime'
 
 const iconMap: Record<string, string> = {
   home: 'home',
@@ -20,6 +21,7 @@ const iconMap: Record<string, string> = {
   appx: 'deployed_code',
   startup: 'monitoring',
   contextMenu: 'menu',
+  workflow: 'layers',
 }
 
 const router = useRouter()
@@ -107,6 +109,23 @@ onMounted(() => {
       }
     })
     .catch(() => {})
+
+  // 命令行启动传入 .winkit 文件时，自动跳转到自动化页面并执行
+  TakePendingWinkitFile()
+    .then((decoded: string) => {
+      if (decoded) {
+        sessionStorage.setItem('winkit_autorun_workflow', decoded)
+        if (route.path !== '/workflow') void router.push('/workflow')
+      }
+    })
+    .catch(() => {})
+
+  EventsOn('winkit:run-workflow', (decoded: string) => {
+    if (decoded) {
+      sessionStorage.setItem('winkit_autorun_workflow', decoded)
+      if (route.path !== '/workflow') void router.push('/workflow')
+    }
+  })
 })
 
 const navItems = computed(() => [
@@ -119,6 +138,7 @@ const navItems = computed(() => [
   { path: '/appx', name: 'appx', label: i18n('nav.appx') },
   { path: '/startup', name: 'startup', label: i18n('nav.startup') },
   { path: '/context-menu', name: 'contextMenu', label: i18n('nav.contextMenu') },
+  { path: '/workflow', name: 'workflow', label: i18n('nav.workflow') },
 ])
 
 const activeName = computed(() => (route.name as string) || 'home')

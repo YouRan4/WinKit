@@ -34,6 +34,10 @@ export function CreateRestorePoint(arg1) {
   return window['go']['main']['App']['CreateRestorePoint'](arg1);
 }
 
+export function DecodeWinkitBase64(arg1) {
+  return window['go']['main']['App']['DecodeWinkitBase64'](arg1);
+}
+
 export function DeleteStartupItem(arg1) {
   return window['go']['main']['App']['DeleteStartupItem'](arg1);
 }
@@ -522,6 +526,10 @@ export function ListRestorePoints() {
   return window['go']['main']['App']['ListRestorePoints']();
 }
 
+export function LoadBuiltinPreset(arg1) {
+  return window['go']['main']['App']['LoadBuiltinPreset'](arg1);
+}
+
 export function LogDir() {
   return window['go']['main']['App']['LogDir']();
 }
@@ -544,6 +552,10 @@ export function OpenTargetLocation(arg1) {
 
 export function OpenWindowsSecurity() {
   return window['go']['main']['App']['OpenWindowsSecurity']();
+}
+
+export function OpenWinkitFileDialog() {
+  return window['go']['main']['App']['OpenWinkitFileDialog']();
 }
 
 export function RebootSystem() {
@@ -588,6 +600,10 @@ export function RestoreGameBar() {
 
 export function SaveHostsEntries(arg1) {
   return window['go']['main']['App']['SaveHostsEntries'](arg1);
+}
+
+export function SaveWinkitFileDialog(arg1) {
+  return window['go']['main']['App']['SaveWinkitFileDialog'](arg1);
 }
 
 export function SetBackgroundAppsDisabled(arg1) {
@@ -768,6 +784,10 @@ export function SetUpdateChannel(arg1) {
 
 export function SetUtcTime(arg1) {
   return window['go']['main']['App']['SetUtcTime'](arg1);
+}
+
+export function TakePendingWinkitFile() {
+  return window['go']['main']['App']['TakePendingWinkitFile']();
 }
 
 export function ToggleStartupItem(arg1, arg2) {

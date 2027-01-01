@@ -8,6 +8,7 @@ import UpdatesPage from '../views/UpdatesPage.vue'
 import AppxPage from '../views/AppxPage.vue'
 import StartupPage from '../views/StartupPage.vue'
 import ContextMenuPage from '../views/ContextMenuPage.vue'
+import WorkflowPage from '../views/WorkflowPage.vue'
 
 const routes = [
   { path: '/', name: 'home', component: HomePage },
@@ -19,6 +20,7 @@ const routes = [
   { path: '/appx', name: 'appx', component: AppxPage },
   { path: '/startup', name: 'startup', component: StartupPage },
   { path: '/context-menu', name: 'contextMenu', component: ContextMenuPage },
+  { path: '/workflow', name: 'workflow', component: WorkflowPage },
 ]
 
 export default createRouter({

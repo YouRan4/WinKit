@@ -17,6 +17,8 @@ export function ClearTempFiles():Promise<string>;
 
 export function CreateRestorePoint(arg1:string):Promise<string>;
 
+export function DecodeWinkitBase64(arg1:string):Promise<string>;
+
 export function DeleteStartupItem(arg1:string):Promise<boolean>;
 
 export function DisableBitLockerVolume(arg1:string):Promise<string>;
@@ -261,6 +263,8 @@ export function ListIfeoEntries():Promise<string>;
 
 export function ListRestorePoints():Promise<string>;
 
+export function LoadBuiltinPreset(arg1:string):Promise<string>;
+
 export function LogDir():Promise<string>;
 
 export function OpenLogDir():Promise<boolean>;
@@ -272,6 +276,8 @@ export function OpenSystemTool(arg1:string):Promise<boolean>;
 export function OpenTargetLocation(arg1:string):Promise<boolean>;
 
 export function OpenWindowsSecurity():Promise<boolean>;
+
+export function OpenWinkitFileDialog():Promise<string>;
 
 export function RebootSystem():Promise<boolean>;
 
@@ -294,6 +300,8 @@ export function RestartExplorer():Promise<string>;
 export function RestoreGameBar():Promise<boolean>;
 
 export function SaveHostsEntries(arg1:string):Promise<string>;
+
+export function SaveWinkitFileDialog(arg1:string):Promise<string>;
 
 export function SetBackgroundAppsDisabled(arg1:boolean):Promise<boolean>;
 
@@ -384,6 +392,8 @@ export function SetUcpdEnabled(arg1:boolean):Promise<boolean>;
 export function SetUpdateChannel(arg1:string):Promise<boolean>;
 
 export function SetUtcTime(arg1:boolean):Promise<boolean>;
+
+export function TakePendingWinkitFile():Promise<string>;
 
 export function ToggleStartupItem(arg1:string,arg2:boolean):Promise<boolean>;
 

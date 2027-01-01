@@ -35,6 +35,16 @@ export function useTaskRunning(keys: string | string[]) {
   return computed(() => isAnyTaskRunning(list))
 }
 
+export function updateBackgroundTask(
+  key: string,
+  patch: { title?: string; description?: string },
+) {
+  const task = backgroundTaskState.tasks.find(t => t.key === key)
+  if (!task) return
+  if (patch.title !== undefined) task.title = patch.title
+  if (patch.description !== undefined) task.description = patch.description
+}
+
 export interface RunBackgroundTaskOptions<T> {
   key: string
   conflictKeys?: string[]

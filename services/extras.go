@@ -437,7 +437,7 @@ func SetPreventSleep(prevent bool) bool {
 			_ = utils.RegSetDWordE(registry.CURRENT_USER, winkitStatePath, "PreventSleep", 1)
 			return true
 		}
-		return false
+		return reportErr("SetPreventSleep(true)", fmt.Errorf("powercfg 执行失败"))
 	}
 	ok1 := utils.RunHide("powercfg", "/change", "standby-timeout-ac", "30")
 	ok2 := utils.RunHide("powercfg", "/change", "monitor-timeout-ac", "15")
@@ -445,7 +445,7 @@ func SetPreventSleep(prevent bool) bool {
 		_ = utils.RegSetDWordE(registry.CURRENT_USER, winkitStatePath, "PreventSleep", 0)
 		return true
 	}
-	return false
+	return reportErr("SetPreventSleep(false)", fmt.Errorf("powercfg 执行失败"))
 }
 
 // --- 粘滞键 / 长路径 / 重建图标缓存 ---

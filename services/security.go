@@ -36,24 +36,24 @@ func setRealtimeProtection(disable bool) bool {
 	path := defenderPolicyPath
 	vals := realtimeProtectionValues
 	if disable {
-		if utils.RegSetDWordE(registry.LOCAL_MACHINE, path, "DisableAntiSpyware", 1) != nil {
-			return false
+		if err := utils.RegSetDWordE(registry.LOCAL_MACHINE, path, "DisableAntiSpyware", 1); err != nil {
+			return reportErr("DisableCoreServices(DisableAntiSpyware)", err)
 		}
 		for _, n := range vals {
-			if utils.RegSetDWordE(registry.LOCAL_MACHINE, realtimeScanPolicyPath, n, 1) != nil {
-				return false
+			if err := utils.RegSetDWordE(registry.LOCAL_MACHINE, realtimeScanPolicyPath, n, 1); err != nil {
+				return reportErr("DisableCoreServices("+n+")", err)
 			}
 		}
 		setMpRealtimeMonitoring(true)
 		invalidateMpStatusCache()
 		return true
 	}
-	if utils.RegDeleteValueE(registry.LOCAL_MACHINE, path, "DisableAntiSpyware") != nil {
-		return false
+	if err := utils.RegDeleteValueE(registry.LOCAL_MACHINE, path, "DisableAntiSpyware"); err != nil {
+		return reportErr("EnableCoreServices(DisableAntiSpyware)", err)
 	}
 	for _, n := range vals {
-		if utils.RegDeleteValueE(registry.LOCAL_MACHINE, realtimeScanPolicyPath, n) != nil {
-			return false
+		if err := utils.RegDeleteValueE(registry.LOCAL_MACHINE, realtimeScanPolicyPath, n); err != nil {
+			return reportErr("EnableCoreServices("+n+")", err)
 		}
 	}
 	setMpRealtimeMonitoring(false)
@@ -273,21 +273,21 @@ func ListIfeoEntries() string {
 
 func AddIfeoEntry(exeName, debugger string) bool {
 	if !isValidIfeoExeName(exeName) {
-		return false
+		return reportErr("AddIfeoEntry", errors.New("非法进程名: "+exeName))
 	}
 	if !isValidDebuggerPath(debugger) {
-		return false
+		return reportErr("AddIfeoEntry", errors.New("非法调试器路径: "+debugger))
 	}
 
 	key, _, err := registry.CreateKey(registry.LOCAL_MACHINE, ifeoPath+`\`+exeName, registry.SET_VALUE)
 	if err != nil {
-		return false
+		return reportErr("AddIfeoEntry("+exeName+")", err)
 	}
 	defer key.Close()
 
 	if debugger != "" {
 		err = key.SetStringValue("Debugger", debugger)
-		return err == nil
+		return reportErr("AddIfeoEntry(Debugger)", err)
 	}
 	return true
 }
@@ -299,7 +299,7 @@ func RemoveIfeoEntry(exeName string) bool {
 
 	parentKey, err := registry.OpenKey(registry.LOCAL_MACHINE, ifeoPath, registry.ALL_ACCESS)
 	if err != nil {
-		return false
+		return reportErr("RemoveIfeoEntry(OpenKey)", err)
 	}
 	defer parentKey.Close()
 
@@ -308,7 +308,7 @@ func RemoveIfeoEntry(exeName string) bool {
 	if errors.Is(err, registry.ErrNotExist) {
 		return true
 	}
-	return err == nil
+	return reportErr("RemoveIfeoEntry("+exeName+")", err)
 }
 
 func GetRunningProcesses() string {
