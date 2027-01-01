@@ -6,8 +6,20 @@ export function AddIfeoEntry(arg1, arg2) {
   return window['go']['main']['App']['AddIfeoEntry'](arg1, arg2);
 }
 
+export function AnalyzeBsodLogs() {
+  return window['go']['main']['App']['AnalyzeBsodLogs']();
+}
+
+export function AnalyzeWinSxS() {
+  return window['go']['main']['App']['AnalyzeWinSxS']();
+}
+
 export function CheckUpdate() {
   return window['go']['main']['App']['CheckUpdate']();
+}
+
+export function CleanWinSxS() {
+  return window['go']['main']['App']['CleanWinSxS']();
 }
 
 export function ClearShaderCache() {
@@ -16,6 +28,18 @@ export function ClearShaderCache() {
 
 export function ClearTempFiles() {
   return window['go']['main']['App']['ClearTempFiles']();
+}
+
+export function CreateRestorePoint(arg1) {
+  return window['go']['main']['App']['CreateRestorePoint'](arg1);
+}
+
+export function DeleteStartupItem(arg1) {
+  return window['go']['main']['App']['DeleteStartupItem'](arg1);
+}
+
+export function DisableBitLockerVolume(arg1) {
+  return window['go']['main']['App']['DisableBitLockerVolume'](arg1);
 }
 
 export function DisableCState() {
@@ -162,6 +186,10 @@ export function EnableWindowedOptimization() {
   return window['go']['main']['App']['EnableWindowedOptimization']();
 }
 
+export function EnsureInitialRestorePoint() {
+  return window['go']['main']['App']['EnsureInitialRestorePoint']();
+}
+
 export function FlushDnsCache() {
   return window['go']['main']['App']['FlushDnsCache']();
 }
@@ -186,10 +214,6 @@ export function GetCoreServicesDisabled() {
   return window['go']['main']['App']['GetCoreServicesDisabled']();
 }
 
-export function GetCurrentDns() {
-  return window['go']['main']['App']['GetCurrentDns']();
-}
-
 export function GetCurrentVersion() {
   return window['go']['main']['App']['GetCurrentVersion']();
 }
@@ -198,12 +222,20 @@ export function GetDesktopThisPcStatus() {
   return window['go']['main']['App']['GetDesktopThisPcStatus']();
 }
 
+export function GetDisableAdsStatus() {
+  return window['go']['main']['App']['GetDisableAdsStatus']();
+}
+
 export function GetDisableAmdUlpsStatus() {
   return window['go']['main']['App']['GetDisableAmdUlpsStatus']();
 }
 
 export function GetDisableDeliveryOptStatus() {
   return window['go']['main']['App']['GetDisableDeliveryOptStatus']();
+}
+
+export function GetDisableExplorerAdsStatus() {
+  return window['go']['main']['App']['GetDisableExplorerAdsStatus']();
 }
 
 export function GetDisableLockScreenStatus() {
@@ -220,6 +252,10 @@ export function GetDisablePowerThrottlingStatus() {
 
 export function GetDisableSilentAppsStatus() {
   return window['go']['main']['App']['GetDisableSilentAppsStatus']();
+}
+
+export function GetDisableStartupDelayStatus() {
+  return window['go']['main']['App']['GetDisableStartupDelayStatus']();
 }
 
 export function GetDisableStickyKeysStatus() {
@@ -262,8 +298,16 @@ export function GetHideOneDriveNavStatus() {
   return window['go']['main']['App']['GetHideOneDriveNavStatus']();
 }
 
+export function GetHostsData() {
+  return window['go']['main']['App']['GetHostsData']();
+}
+
 export function GetLegacyBalloonStatus() {
   return window['go']['main']['App']['GetLegacyBalloonStatus']();
+}
+
+export function GetLockFeatureUpdateStatus() {
+  return window['go']['main']['App']['GetLockFeatureUpdateStatus']();
 }
 
 export function GetLongPathsStatus() {
@@ -308,6 +352,10 @@ export function GetPauseUpdatesStatus() {
 
 export function GetPhotoViewerStatus() {
   return window['go']['main']['App']['GetPhotoViewerStatus']();
+}
+
+export function GetPreventDeviceEncryptionStatus() {
+  return window['go']['main']['App']['GetPreventDeviceEncryptionStatus']();
 }
 
 export function GetPreventSleepStatus() {
@@ -374,12 +422,28 @@ export function GetTaskbarCleanStatus() {
   return window['go']['main']['App']['GetTaskbarCleanStatus']();
 }
 
+export function GetTaskbarEndTaskStatus() {
+  return window['go']['main']['App']['GetTaskbarEndTaskStatus']();
+}
+
+export function GetTaskbarSecondsStatus() {
+  return window['go']['main']['App']['GetTaskbarSecondsStatus']();
+}
+
+export function GetTelemetryPolicyDisabledStatus() {
+  return window['go']['main']['App']['GetTelemetryPolicyDisabledStatus']();
+}
+
 export function GetUacNoDimStatus() {
   return window['go']['main']['App']['GetUacNoDimStatus']();
 }
 
 export function GetUacStatus() {
   return window['go']['main']['App']['GetUacStatus']();
+}
+
+export function GetUcpdStatus() {
+  return window['go']['main']['App']['GetUcpdStatus']();
 }
 
 export function GetUltimatePerformanceStatus() {
@@ -418,6 +482,10 @@ export function HasAmdGpu() {
   return window['go']['main']['App']['HasAmdGpu']();
 }
 
+export function HasUcpdService() {
+  return window['go']['main']['App']['HasUcpdService']();
+}
+
 export function InstallEdge() {
   return window['go']['main']['App']['InstallEdge']();
 }
@@ -430,12 +498,28 @@ export function LastError() {
   return window['go']['main']['App']['LastError']();
 }
 
+export function ListAllStartupItems() {
+  return window['go']['main']['App']['ListAllStartupItems']();
+}
+
 export function ListAppxPackages() {
   return window['go']['main']['App']['ListAppxPackages']();
 }
 
+export function ListBitLockerVolumes() {
+  return window['go']['main']['App']['ListBitLockerVolumes']();
+}
+
+export function ListContextMenuItems() {
+  return window['go']['main']['App']['ListContextMenuItems']();
+}
+
 export function ListIfeoEntries() {
   return window['go']['main']['App']['ListIfeoEntries']();
+}
+
+export function ListRestorePoints() {
+  return window['go']['main']['App']['ListRestorePoints']();
 }
 
 export function LogDir() {
@@ -446,8 +530,16 @@ export function OpenLogDir() {
   return window['go']['main']['App']['OpenLogDir']();
 }
 
+export function OpenSystemRestoreUI() {
+  return window['go']['main']['App']['OpenSystemRestoreUI']();
+}
+
 export function OpenSystemTool(arg1) {
   return window['go']['main']['App']['OpenSystemTool'](arg1);
+}
+
+export function OpenTargetLocation(arg1) {
+  return window['go']['main']['App']['OpenTargetLocation'](arg1);
 }
 
 export function OpenWindowsSecurity() {
@@ -474,6 +566,14 @@ export function RemoveIfeoEntry(arg1) {
   return window['go']['main']['App']['RemoveIfeoEntry'](arg1);
 }
 
+export function ResetStoreCache() {
+  return window['go']['main']['App']['ResetStoreCache']();
+}
+
+export function ResetWindowsUpdateCache() {
+  return window['go']['main']['App']['ResetWindowsUpdateCache']();
+}
+
 export function ResetWinsock() {
   return window['go']['main']['App']['ResetWinsock']();
 }
@@ -486,12 +586,20 @@ export function RestoreGameBar() {
   return window['go']['main']['App']['RestoreGameBar']();
 }
 
+export function SaveHostsEntries(arg1) {
+  return window['go']['main']['App']['SaveHostsEntries'](arg1);
+}
+
 export function SetBackgroundAppsDisabled(arg1) {
   return window['go']['main']['App']['SetBackgroundAppsDisabled'](arg1);
 }
 
 export function SetBingSearchDisabled(arg1) {
   return window['go']['main']['App']['SetBingSearchDisabled'](arg1);
+}
+
+export function SetContextMenuItemEnabled(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['SetContextMenuItemEnabled'](arg1, arg2, arg3, arg4);
 }
 
 export function SetCopilotDisabled(arg1) {
@@ -502,12 +610,20 @@ export function SetDesktopThisPc(arg1) {
   return window['go']['main']['App']['SetDesktopThisPc'](arg1);
 }
 
+export function SetDisableAds(arg1) {
+  return window['go']['main']['App']['SetDisableAds'](arg1);
+}
+
 export function SetDisableAmdUlps(arg1) {
   return window['go']['main']['App']['SetDisableAmdUlps'](arg1);
 }
 
 export function SetDisableDeliveryOpt(arg1) {
   return window['go']['main']['App']['SetDisableDeliveryOpt'](arg1);
+}
+
+export function SetDisableExplorerAds(arg1) {
+  return window['go']['main']['App']['SetDisableExplorerAds'](arg1);
 }
 
 export function SetDisableLockScreen(arg1) {
@@ -526,12 +642,12 @@ export function SetDisableSilentApps(arg1) {
   return window['go']['main']['App']['SetDisableSilentApps'](arg1);
 }
 
-export function SetDisableStickyKeys(arg1) {
-  return window['go']['main']['App']['SetDisableStickyKeys'](arg1);
+export function SetDisableStartupDelay(arg1) {
+  return window['go']['main']['App']['SetDisableStartupDelay'](arg1);
 }
 
-export function SetDns(arg1) {
-  return window['go']['main']['App']['SetDns'](arg1);
+export function SetDisableStickyKeys(arg1) {
+  return window['go']['main']['App']['SetDisableStickyKeys'](arg1);
 }
 
 export function SetEdgeSwipe(arg1) {
@@ -558,6 +674,10 @@ export function SetLegacyBalloon(arg1) {
   return window['go']['main']['App']['SetLegacyBalloon'](arg1);
 }
 
+export function SetLockFeatureUpdate(arg1) {
+  return window['go']['main']['App']['SetLockFeatureUpdate'](arg1);
+}
+
 export function SetLongPaths(arg1) {
   return window['go']['main']['App']['SetLongPaths'](arg1);
 }
@@ -580,6 +700,10 @@ export function SetOldTaskManager(arg1) {
 
 export function SetOpenThisPc(arg1) {
   return window['go']['main']['App']['SetOpenThisPc'](arg1);
+}
+
+export function SetPreventDeviceEncryption(arg1) {
+  return window['go']['main']['App']['SetPreventDeviceEncryption'](arg1);
 }
 
 export function SetPreventSleep(arg1) {
@@ -618,8 +742,24 @@ export function SetTaskbarClean(arg1) {
   return window['go']['main']['App']['SetTaskbarClean'](arg1);
 }
 
+export function SetTaskbarEndTask(arg1) {
+  return window['go']['main']['App']['SetTaskbarEndTask'](arg1);
+}
+
+export function SetTaskbarSeconds(arg1) {
+  return window['go']['main']['App']['SetTaskbarSeconds'](arg1);
+}
+
+export function SetTelemetryPolicyDisabled(arg1) {
+  return window['go']['main']['App']['SetTelemetryPolicyDisabled'](arg1);
+}
+
 export function SetUacNoDim(arg1) {
   return window['go']['main']['App']['SetUacNoDim'](arg1);
+}
+
+export function SetUcpdEnabled(arg1) {
+  return window['go']['main']['App']['SetUcpdEnabled'](arg1);
 }
 
 export function SetUpdateChannel(arg1) {
@@ -628,6 +768,10 @@ export function SetUpdateChannel(arg1) {
 
 export function SetUtcTime(arg1) {
   return window['go']['main']['App']['SetUtcTime'](arg1);
+}
+
+export function ToggleStartupItem(arg1, arg2) {
+  return window['go']['main']['App']['ToggleStartupItem'](arg1, arg2);
 }
 
 export function UninstallAppx(arg1) {
@@ -644,16 +788,4 @@ export function UpdateCertificates() {
 
 export function UpdateKGL() {
   return window['go']['main']['App']['UpdateKGL']();
-}
-
-export function HasUcpdService() {
-  return window['go']['main']['App']['HasUcpdService']();
-}
-
-export function GetUcpdStatus() {
-  return window['go']['main']['App']['GetUcpdStatus']();
-}
-
-export function SetUcpdEnabled(arg1) {
-  return window['go']['main']['App']['SetUcpdEnabled'](arg1);
 }

@@ -6,7 +6,6 @@ import (
 	"WinKit/utils"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os/exec"
 	"strings"
 	"sync"
@@ -323,101 +322,6 @@ func GetRunningProcesses() string {
 	result := strings.TrimSpace(string(output))
 	if result == "" || result == "null" {
 		return "[]"
-	}
-	return result
-}
-
-type DnsConfig struct {
-	Primary   string `json:"primary"`
-	Secondary string `json:"secondary"`
-}
-
-var dnsMap = map[string]DnsConfig{
-	"isp":        {Primary: "", Secondary: ""},
-	"ali":        {Primary: "223.5.5.5", Secondary: "223.6.6.6"},
-	"tencent":    {Primary: "119.29.29.29", Secondary: "119.28.28.28"},
-	"baidu":      {Primary: "180.76.76.76", Secondary: "180.76.76.76"},
-	"google":     {Primary: "8.8.8.8", Secondary: "8.8.4.4"},
-	"cloudflare": {Primary: "1.1.1.1", Secondary: "1.0.0.1"},
-	"quad9":      {Primary: "9.9.9.9", Secondary: "149.112.112.112"},
-}
-
-func SetDns(code string) bool {
-	config, ok := dnsMap[code]
-	if !ok {
-		return false
-	}
-
-	getActiveAdapter := `
-$activeAdapter = Get-NetAdapter | Where-Object { 
-    $_.Status -eq 'Up' -and 
-    $_.InterfaceDescription -notmatch 'Virtual|VPN|Loopback|Bluetooth|Hyper-V|TAP|TUN' 
-} | Sort-Object LinkSpeed -Descending | Select-Object -First 1
-`
-
-	if code == "isp" {
-		psScript := getActiveAdapter + `
-Set-DnsClientServerAddress -InterfaceIndex $activeAdapter.InterfaceIndex -ResetServerAddresses
-Write-Output "OK"`
-		cmd := exec.Command("powershell.exe", "-NoProfile", "-Command", psScript)
-		utils.HideWindow(cmd)
-		out, err := cmd.Output()
-		if err != nil {
-			return false
-		}
-		return strings.Contains(string(out), "OK")
-	}
-
-	psScript := getActiveAdapter + fmt.Sprintf(`
-Set-DnsClientServerAddress -InterfaceIndex $activeAdapter.InterfaceIndex -ServerAddresses ('%s', '%s')
-Clear-DnsClientCache
-Write-Output "OK"`, config.Primary, config.Secondary)
-	cmd := exec.Command("powershell.exe", "-NoProfile", "-Command", psScript)
-	utils.HideWindow(cmd)
-	out, err := cmd.Output()
-	if err != nil {
-		return false
-	}
-	return strings.Contains(string(out), "OK")
-}
-
-func GetCurrentDns() string {
-	psScript := `
-chcp 65001 >$null
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$OutputEncoding = [System.Text.Encoding]::UTF8
-
-$activeAdapter = Get-NetAdapter | Where-Object { 
-    $_.Status -eq 'Up' -and 
-    $_.InterfaceDescription -notmatch 'Virtual|VPN|Loopback|Bluetooth|Hyper-V|TAP|TUN' 
-} | Sort-Object LinkSpeed -Descending | Select-Object -First 1
-
-$primaryDns = ""
-$secondaryDns = ""
-
-if ($activeAdapter) {
-    $dnsInfo = $activeAdapter | Get-DnsClientServerAddress -AddressFamily IPv4
-    $servers = $dnsInfo.ServerAddresses
-    
-    if ($servers.Count -gt 0) { $primaryDns = $servers[0] }
-    if ($servers.Count -gt 1) { $secondaryDns = $servers[1] }
-}
-
-[PSCustomObject]@{
-    adapter    = if ($activeAdapter) { $activeAdapter.InterfaceDescription } else { "" }
-    primaryDns = $primaryDns
-    secondaryDns = $secondaryDns
-} | ConvertTo-Json -Compress
-`
-	cmd := exec.Command("powershell.exe", "-NoProfile", "-Command", psScript)
-	utils.HideWindow(cmd)
-	out, err := cmd.Output()
-	if err != nil {
-		return "{}"
-	}
-	result := strings.TrimSpace(string(out))
-	if result == "" || result == "null" {
-		return "{}"
 	}
 	return result
 }

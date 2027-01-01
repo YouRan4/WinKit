@@ -306,12 +306,14 @@ func (a *App) AddIfeoEntry(exeName, debugger string) bool {
 }
 func (a *App) RemoveIfeoEntry(exeName string) bool { return services.RemoveIfeoEntry(exeName) }
 func (a *App) GetRunningProcesses() string         { return services.GetRunningProcesses() }
-func (a *App) SetDns(code string) bool             { return services.SetDns(code) }
-func (a *App) GetCurrentDns() string               { return services.GetCurrentDns() }
 
 // --- 扩展功能 ---
 func (a *App) GetCopilotDisabledStatus() bool        { return services.GetCopilotDisabledStatus() }
 func (a *App) SetCopilotDisabled(disable bool) bool  { return services.SetCopilotDisabled(disable) }
+func (a *App) GetTelemetryPolicyDisabledStatus() bool { return services.GetTelemetryPolicyDisabledStatus() }
+func (a *App) SetTelemetryPolicyDisabled(d bool) bool { return services.SetTelemetryPolicyDisabled(d) }
+func (a *App) GetDisableAdsStatus() bool             { return services.GetDisableAdsStatus() }
+func (a *App) SetDisableAds(disable bool) bool       { return services.SetDisableAds(disable) }
 func (a *App) GetBackgroundAppsDisabledStatus() bool { return services.GetBackgroundAppsDisabledStatus() }
 func (a *App) SetBackgroundAppsDisabled(d bool) bool { return services.SetBackgroundAppsDisabled(d) }
 func (a *App) GetHagsStatus() bool                   { return services.GetHagsStatus() }
@@ -365,3 +367,62 @@ func (a *App) SetDisableAmdUlps(disable bool) bool     { return services.SetDisa
 func (a *App) HasUcpdService() bool                    { return services.HasUcpdService() }
 func (a *App) GetUcpdStatus() bool                     { return services.GetUcpdStatus() }
 func (a *App) SetUcpdEnabled(enable bool) bool         { return services.SetUcpdEnabled(enable) }
+
+// 右键菜单精简管理
+func (a *App) ListContextMenuItems() string { return services.ListContextMenuItems() }
+func (a *App) SetContextMenuItemEnabled(kind, regPath, clsid string, enable bool) bool {
+	return services.SetContextMenuItemEnabled(kind, regPath, clsid, enable)
+}
+
+// 全量启动项接管
+func (a *App) ListAllStartupItems() string              { return services.ListAllStartupItems() }
+func (a *App) ToggleStartupItem(itemJSON string, enable bool) bool {
+	return services.ToggleStartupItem(itemJSON, enable)
+}
+func (a *App) DeleteStartupItem(itemJSON string) bool { return services.DeleteStartupItem(itemJSON) }
+
+// 深度系统瘦身（WinSxS）
+func (a *App) AnalyzeWinSxS() string       { return services.AnalyzeWinSxS() }
+func (a *App) CleanWinSxS() string         { return services.CleanWinSxS() }
+
+// 系统还原点
+func (a *App) EnsureInitialRestorePoint() string { return services.EnsureInitialRestorePoint() }
+func (a *App) ListRestorePoints() string         { return services.ListRestorePoints() }
+func (a *App) CreateRestorePoint(description string) string {
+	return services.CreateRestorePoint(description)
+}
+func (a *App) OpenSystemRestoreUI() bool { return services.OpenSystemRestoreUI() }
+
+// 系统修复与定位
+func (a *App) ResetWindowsUpdateCache() string        { return services.ResetWindowsUpdateCache() }
+func (a *App) ResetStoreCache() bool                  { return services.ResetStoreCache() }
+func (a *App) OpenTargetLocation(rawPath string) bool { return services.OpenTargetLocation(rawPath) }
+
+// Hosts 可视化管理
+func (a *App) GetHostsData() string                       { return services.GetHostsData() }
+func (a *App) SaveHostsEntries(entriesJSON string) string { return services.SaveHostsEntries(entriesJSON) }
+
+// BitLocker 设备加密管理
+func (a *App) GetPreventDeviceEncryptionStatus() bool {
+	return services.GetPreventDeviceEncryptionStatus()
+}
+func (a *App) SetPreventDeviceEncryption(prevent bool) bool {
+	return services.SetPreventDeviceEncryption(prevent)
+}
+func (a *App) ListBitLockerVolumes() string { return services.ListBitLockerVolumes() }
+func (a *App) DisableBitLockerVolume(mountPoint string) string {
+	return services.DisableBitLockerVolume(mountPoint)
+}
+
+// 社区高频微调开关
+func (a *App) GetLockFeatureUpdateStatus() bool         { return services.GetLockFeatureUpdateStatus() }
+func (a *App) SetLockFeatureUpdate(lock bool) bool      { return services.SetLockFeatureUpdate(lock) }
+func (a *App) GetTaskbarEndTaskStatus() bool            { return services.GetTaskbarEndTaskStatus() }
+func (a *App) SetTaskbarEndTask(enable bool) bool       { return services.SetTaskbarEndTask(enable) }
+func (a *App) GetDisableExplorerAdsStatus() bool        { return services.GetDisableExplorerAdsStatus() }
+func (a *App) SetDisableExplorerAds(disable bool) bool  { return services.SetDisableExplorerAds(disable) }
+func (a *App) GetDisableStartupDelayStatus() bool       { return services.GetDisableStartupDelayStatus() }
+func (a *App) SetDisableStartupDelay(disable bool) bool { return services.SetDisableStartupDelay(disable) }
+func (a *App) GetTaskbarSecondsStatus() bool            { return services.GetTaskbarSecondsStatus() }
+func (a *App) SetTaskbarSeconds(show bool) bool         { return services.SetTaskbarSeconds(show) }
+func (a *App) AnalyzeBsodLogs() string                  { return services.AnalyzeBsodLogs() }

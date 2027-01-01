@@ -19,11 +19,13 @@ import {
   GetDisableStickyKeysStatus, SetDisableStickyKeys,
   GetLongPathsStatus, SetLongPaths,
   GetDisablePowerThrottlingStatus, SetDisablePowerThrottling,
+  GetDisableStartupDelayStatus, SetDisableStartupDelay,
   HasAmdGpu, GetDisableAmdUlpsStatus, SetDisableAmdUlps,
 } from '../../wailsjs/go/main/App'
 
 import { useNotify } from '../composables/useNotify'
 import { useBackendToggle } from '../composables/useBackendToggle'
+import { runBackgroundTask, useTaskRunning } from '../composables/useBackgroundTasks'
 import WaitModal from '../components/WaitModal.vue'
 
 const { t: i18n } = useI18n()
@@ -104,6 +106,11 @@ const { value: powerThrottling, refresh: refreshPowerThrottling, onUpdate: onPow
   SetDisablePowerThrottling,
   () => i18n('perf.powerThrottling'),
 )
+const { value: disableStartupDelay, refresh: refreshStartupDelay, onUpdate: onStartupDelay, busy: startupDelayBusy } = useBackendToggle(
+  GetDisableStartupDelayStatus,
+  SetDisableStartupDelay,
+  () => i18n('perf.disableStartupDelay'),
+)
 const { value: amdUlps, refresh: refreshAmdUlps, onUpdate: onAmdUlps, busy: amdUlpsBusy } = useBackendToggle(
   GetDisableAmdUlpsStatus,
   SetDisableAmdUlps,
@@ -111,9 +118,22 @@ const { value: amdUlps, refresh: refreshAmdUlps, onUpdate: onAmdUlps, busy: amdU
   () => notify.create({ title: i18n('perf.amdUlps'), description: i18n('perf.restartRequired'), duration: 6000 }),
 )
 
+const tempCleaning = useTaskRunning('clear-temp-files')
+const shaderCleaning = useTaskRunning('clear-shader-cache')
+
 async function onClearTempFiles() {
-  const msg = await ClearTempFiles()
-  notify.create({ title: i18n('perf.clearTempTitle'), description: msg, type: 'success', duration: 5000 })
+  const { skipped, result, error } = await runBackgroundTask({
+    key: 'clear-temp-files',
+    title: i18n('perf.clearTempTask'),
+    description: i18n('common.bgTaskRunningHint'),
+    run: () => ClearTempFiles(),
+  })
+  if (skipped) return
+  if (error) {
+    showUpdateFailed(i18n('perf.clearTempTitle'))
+    return
+  }
+  notify.create({ title: i18n('perf.clearTempTitle'), description: result || '', type: 'success', duration: 5000 })
 }
 
 onMounted(async () => {
@@ -132,6 +152,7 @@ onMounted(async () => {
     refreshStickyKeys(),
     refreshLongPaths(),
     refreshPowerThrottling(),
+    refreshStartupDelay(),
   ])
   try {
     hasAmdGpu.value = await HasAmdGpu()
@@ -153,8 +174,18 @@ function showUpdateFailed(title: string) {
 }
 
 async function onClearShaderCache() {
-  const msg = await ClearShaderCache()
-  notify.create({ title: i18n('perf.shaderCache'), description: msg, duration: 5000 })
+  const { skipped, result, error } = await runBackgroundTask({
+    key: 'clear-shader-cache',
+    title: i18n('perf.clearShaderTask'),
+    description: i18n('common.bgTaskRunningHint'),
+    run: () => ClearShaderCache(),
+  })
+  if (skipped) return
+  if (error) {
+    showUpdateFailed(i18n('perf.shaderCache'))
+    return
+  }
+  notify.create({ title: i18n('perf.shaderCache'), description: result || '', type: 'success', duration: 5000 })
 }
 
 async function onRemoveGameBar() {
@@ -228,6 +259,14 @@ async function onRestoreGameBar() {
         </div>
         <md-switch :selected="powerThrottling" :disabled="powerThrottlingBusy" @change="onPowerThrottling(($event.target as any).selected)" />
       </div>
+      <div class="setting-row">
+        <MdIcon name="bolt" :size="20" class="row-icon" />
+        <div>
+          <div class="row-label">{{ i18n('perf.disableStartupDelay') }}</div>
+          <div class="row-desc">{{ i18n('perf.disableStartupDelayDesc') }}</div>
+        </div>
+        <md-switch :selected="disableStartupDelay" :disabled="startupDelayBusy" @change="onStartupDelay(($event.target as any).selected)" />
+      </div>
     </div>
 
     <div class="setting-card">
@@ -264,7 +303,9 @@ async function onRestoreGameBar() {
           <div class="row-label">{{ i18n('perf.clearTemp') }}</div>
           <div class="row-desc">{{ i18n('perf.clearTempDesc') }}</div>
         </div>
-        <md-filled-tonal-button @click="onClearTempFiles">{{ i18n('perf.clear') }}</md-filled-tonal-button>
+        <md-filled-tonal-button :disabled="tempCleaning" @click="onClearTempFiles">
+          {{ tempCleaning ? i18n('common.cleaning') : i18n('perf.clear') }}
+        </md-filled-tonal-button>
       </div>
       <div class="setting-row">
         <MdIcon name="folder_open" :size="20" class="row-icon" />
@@ -334,7 +375,9 @@ async function onRestoreGameBar() {
           <div class="row-label">{{ i18n('perf.clearShader') }}</div>
           <div class="row-desc">{{ i18n('perf.clearShaderDesc') }}</div>
         </div>
-        <md-filled-tonal-button @click="onClearShaderCache">{{ i18n('perf.clear') }}</md-filled-tonal-button>
+        <md-filled-tonal-button :disabled="shaderCleaning" @click="onClearShaderCache">
+          {{ shaderCleaning ? i18n('common.cleaning') : i18n('perf.clear') }}
+        </md-filled-tonal-button>
       </div>
     </div>
 

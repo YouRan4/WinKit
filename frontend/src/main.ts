@@ -16,6 +16,9 @@ import '@material/web/select/outlined-select.js'
 import '@material/web/select/select-option.js'
 import '@material/web/progress/circular-progress.js'
 import '@material/web/ripple/ripple.js'
+import '@material/web/chips/chip-set.js'
+import '@material/web/chips/filter-chip.js'
+import '@material/web/iconbutton/icon-button.js'
 
 import './styles/md3.css'
 

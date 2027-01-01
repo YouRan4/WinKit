@@ -11,12 +11,17 @@ import {
   GetMemoryIntegrityStatus, EnableMemoryIntegrity, DisableMemoryIntegrity,
   ListIfeoEntries, AddIfeoEntry, RemoveIfeoEntry, GetRunningProcesses,
   GetCopilotDisabledStatus, SetCopilotDisabled,
+  GetTelemetryPolicyDisabledStatus, SetTelemetryPolicyDisabled,
+  GetDisableAdsStatus, SetDisableAds,
   GetUacNoDimStatus, SetUacNoDim,
   HasUcpdService, GetUcpdStatus, SetUcpdEnabled,
+  GetPreventDeviceEncryptionStatus, SetPreventDeviceEncryption,
+  ListBitLockerVolumes, DisableBitLockerVolume,
 } from '../../wailsjs/go/main/App'
 import WaitModal from '../components/WaitModal.vue'
 import { useNotify } from '../composables/useNotify'
 import { useBackendToggle } from '../composables/useBackendToggle'
+import { runBackgroundTask, useTaskRunning } from '../composables/useBackgroundTasks'
 
 const { t: i18n } = useI18n()
 const notify = useNotify()
@@ -72,12 +77,14 @@ const telemetryProcesses = [
 ]
 
 const telemetryDebuggerPath = '%windir%\\system32\\taskkill.exe'
+const telemetryPolicyDisabled = ref(false)
 
-// 开关状态由实际 IFEO 条目推导，而不是在加载时算一次存进 ref；
-// 7 个进程全部被劫持才算已禁用，部分成功如实显示为未启用
+// 开关状态由 AllowTelemetry 策略/DiagTrack 服务 + 7 个 IFEO 条目共同推导；
+// 全部生效才算已禁用，部分成功如实显示为未启用
 const telemetryBlocked = computed(() => {
   const entries = ifeoEntries.value ?? []
-  return telemetryProcesses.every(p => entries.some(e => e.name.toLowerCase() === p.toLowerCase()))
+  const ifeoAll = telemetryProcesses.every(p => entries.some(e => e.name.toLowerCase() === p.toLowerCase()))
+  return telemetryPolicyDisabled.value && ifeoAll
 })
 
 const filteredIfeo = computed(() => {
@@ -95,6 +102,11 @@ const { value: copilotDisabled, refresh: refreshCopilot, onUpdate: onCopilot, bu
   SetCopilotDisabled,
   () => i18n('sec.copilotTitle'),
 )
+const { value: adsDisabled, refresh: refreshAds, onUpdate: onAds, busy: adsBusy } = useBackendToggle(
+  GetDisableAdsStatus,
+  SetDisableAds,
+  () => i18n('sec.adsTitle'),
+)
 const { value: uacNoDim, refresh: refreshUacNoDim, onUpdate: onUacNoDim, busy: uacNoDimBusy } = useBackendToggle(
   GetUacNoDimStatus,
   SetUacNoDim,
@@ -107,6 +119,66 @@ const { value: ucpdEnabled, refresh: refreshUcpd, onUpdate: onUcpd, busy: ucpdBu
   () => i18n('sec.ucpd'),
   () => notify.create({ title: i18n('sec.notifyTitle'), description: i18n('perf.restartRequired'), duration: 4000 }),
 )
+const { value: preventBitLocker, refresh: refreshPreventBitLocker, onUpdate: onPreventBitLocker, busy: preventBitLockerBusy } = useBackendToggle(
+  GetPreventDeviceEncryptionStatus,
+  SetPreventDeviceEncryption,
+  () => i18n('sec.bitlockerPrevent'),
+)
+
+interface BitLockerVolume {
+  mountPoint: string
+  volumeStatus: string
+  protectionStatus: string
+  encryptionPercent: number
+  encrypted: boolean
+}
+const bitlockerVolumes = ref<BitLockerVolume[]>([])
+const bitlockerLoading = ref(false)
+const bitlockerDecrypting = useTaskRunning('bitlocker-decrypt')
+
+async function loadBitLockerVolumes() {
+  bitlockerLoading.value = true
+  try {
+    const raw = await ListBitLockerVolumes()
+    const parsed = JSON.parse(raw)
+    bitlockerVolumes.value = Array.isArray(parsed) ? parsed : []
+  } catch {
+    bitlockerVolumes.value = []
+  } finally {
+    bitlockerLoading.value = false
+  }
+}
+
+async function onDisableBitLocker(mp: string) {
+  const { skipped, result, error } = await runBackgroundTask({
+    key: 'bitlocker-decrypt',
+    title: i18n('sec.bitlockerDecryptTask', { drive: mp }),
+    description: i18n('common.bgTaskRunningHint'),
+    run: () => DisableBitLockerVolume(mp),
+  })
+  if (skipped) return
+  try {
+    const res = error ? { ok: false, error: String(error) } : JSON.parse(result || '{}')
+    if (res?.ok) {
+      notify.create({
+        title: i18n('sec.bitlockerTitle'),
+        description: i18n('sec.bitlockerDecryptStarted', { drive: mp }),
+        type: 'success',
+        duration: 6000,
+      })
+      await loadBitLockerVolumes()
+    } else {
+      notify.create({
+        title: i18n('sec.bitlockerTitle'),
+        description: res?.error || i18n('common.updateFailedDesc'),
+        type: 'error',
+        duration: 6000,
+      })
+    }
+  } catch {
+    notify.create({ title: i18n('sec.bitlockerTitle'), description: i18n('common.updateFailedDesc'), type: 'error', duration: 6000 })
+  }
+}
 
 onMounted(async () => {
   await Promise.all([
@@ -115,6 +187,10 @@ onMounted(async () => {
     refreshVbs(),
     refreshMemIntegrity(),
     refreshCopilot(),
+    refreshAds(),
+    refreshPreventBitLocker(),
+    loadBitLockerVolumes(),
+    GetTelemetryPolicyDisabledStatus().then(v => { telemetryPolicyDisabled.value = v }).catch(() => {}),
     HasUcpdService().then(async v => {
       hasUcpd.value = v
       if (v) await refreshUcpd()
@@ -256,15 +332,20 @@ async function onTelemetryToggle(v: boolean) {
   modalText.value = i18n('sec.operating')
   showModal.value = true
   try {
-    const results = await Promise.all(telemetryProcesses.map(proc =>
-      v ? AddIfeoEntry(proc, telemetryDebuggerPath) : RemoveIfeoEntry(proc)
-    ))
-    const failed = results.filter(r => !r).length
+    const [policyOk, ...results] = await Promise.all([
+      SetTelemetryPolicyDisabled(v),
+      ...telemetryProcesses.map(proc =>
+        v ? AddIfeoEntry(proc, telemetryDebuggerPath) : RemoveIfeoEntry(proc)
+      ),
+    ])
+    const failed = results.filter(r => !r).length + (policyOk ? 0 : 1)
+    const total = telemetryProcesses.length + 1
+    telemetryPolicyDisabled.value = await GetTelemetryPolicyDisabledStatus()
     await loadIfeoEntries()
     if (failed > 0) {
       notify.create({
         title: i18n('common.updateFailed'),
-        description: `${i18n('sec.telemetryTitle')}：${failed}/${telemetryProcesses.length}`,
+        description: `${i18n('sec.telemetryTitle')}：${failed}/${total}`,
         type: 'error',
         duration: 6000,
       })
@@ -367,6 +448,39 @@ async function onTelemetryToggle(v: boolean) {
         </div>
         <md-switch :selected="ucpdEnabled" :disabled="ucpdBusy" @change="onUcpd(($event.target as any).selected)" />
       </div>
+      <div class="setting-row">
+        <MdIcon name="lock" :size="20" class="row-icon" />
+        <div>
+          <div class="row-label">{{ i18n('sec.bitlockerPrevent') }}</div>
+          <div class="row-desc">{{ i18n('sec.bitlockerPreventDesc') }}</div>
+        </div>
+        <md-switch :selected="preventBitLocker" :disabled="preventBitLockerBusy" @change="onPreventBitLocker(($event.target as any).selected)" />
+      </div>
+      <div class="setting-row">
+        <MdIcon name="hard_drive" :size="20" class="row-icon" />
+        <div>
+          <div class="row-label">{{ i18n('sec.bitlockerTitle') }}</div>
+          <div v-if="bitlockerLoading" class="row-desc">{{ i18n('common.loading') }}</div>
+          <div v-else-if="bitlockerVolumes.length === 0" class="row-desc">{{ i18n('sec.bitlockerEmpty') }}</div>
+          <div v-else class="bl-vols">
+            <div v-for="v in bitlockerVolumes" :key="v.mountPoint" class="bl-pill" :class="{ 'bl-pill--enc': v.encrypted }">
+              <span class="bl-drive">{{ v.mountPoint }}</span>
+              <span>{{ v.encrypted ? i18n('sec.bitlockerEncrypted', { pct: v.encryptionPercent }) : i18n('sec.bitlockerDecrypted') }}</span>
+              <md-text-button
+                v-if="v.encrypted"
+                class="bl-off-btn"
+                :disabled="bitlockerDecrypting"
+                @click="onDisableBitLocker(v.mountPoint)"
+              >
+                {{ i18n('sec.bitlockerOff') }}
+              </md-text-button>
+            </div>
+          </div>
+        </div>
+        <md-icon-button :disabled="bitlockerLoading" :title="i18n('common.refresh')" @click="loadBitLockerVolumes">
+          <MdIcon name="refresh" :size="18" />
+        </md-icon-button>
+      </div>
     </div>
 
     <div class="setting-card">
@@ -388,6 +502,14 @@ async function onTelemetryToggle(v: boolean) {
           <div class="row-desc">{{ i18n('sec.copilotDesc') }}</div>
         </div>
         <md-switch :selected="copilotDisabled" :disabled="copilotBusy" @change="onCopilot(($event.target as any).selected)" />
+      </div>
+      <div class="setting-row">
+        <MdIcon name="visibility_off" :size="20" class="row-icon" />
+        <div>
+          <div class="row-label">{{ i18n('sec.adsTitle') }}</div>
+          <div class="row-desc">{{ i18n('sec.adsDesc') }}</div>
+        </div>
+        <md-switch :selected="adsDisabled" :disabled="adsBusy" @change="onAds(($event.target as any).selected)" />
       </div>
     </div>
 
@@ -590,5 +712,33 @@ async function onTelemetryToggle(v: boolean) {
   border-color: var(--md-sys-color-primary);
   border-width: 2px;
   padding: 0 13px;
+}
+.bl-vols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.bl-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+}
+.bl-pill--enc {
+  background: var(--md-sys-color-warning-container);
+  color: var(--md-sys-color-warning);
+}
+.bl-drive {
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.bl-off-btn {
+  --md-text-button-container-height: 24px;
+  --md-text-button-label-text-size: 12px;
 }
 </style>

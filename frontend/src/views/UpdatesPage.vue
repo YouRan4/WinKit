@@ -21,10 +21,13 @@ import {
   SetDisableDeliveryOpt,
   GetNoAutoRebootStatus,
   SetNoAutoReboot,
+  GetLockFeatureUpdateStatus,
+  SetLockFeatureUpdate,
 } from '../../wailsjs/go/main/App'
 
 import { useNotify } from '../composables/useNotify'
 import { useBackendToggle } from '../composables/useBackendToggle'
+import { runBackgroundTask, useTaskRunning } from '../composables/useBackgroundTasks'
 
 const { t: i18n } = useI18n()
 const notify = useNotify()
@@ -47,6 +50,9 @@ const { value: disableDeliveryOpt, refresh: refreshDeliveryOpt, onUpdate: onDeli
 const { value: noAutoReboot, refresh: refreshNoAutoReboot, onUpdate: onNoAutoRebootChange, busy: noAutoRebootBusy } = useBackendToggle(
   GetNoAutoRebootStatus, SetNoAutoReboot, () => i18n('upd.noAutoReboot'),
 )
+const { value: lockFeatureUpdate, refresh: refreshLockFeatureUpdate, onUpdate: onLockFeatureUpdate, busy: lockFeatureUpdateBusy } = useBackendToggle(
+  GetLockFeatureUpdateStatus, SetLockFeatureUpdate, () => i18n('upd.lockFeatureUpdate'),
+)
 
 const channelOptions = computed(() => [
   { label: i18n('upd.exitInsider'), value: 'retail' },
@@ -63,18 +69,44 @@ onMounted(async () => {
     refreshDrivers(),
     refreshDeliveryOpt(),
     refreshNoAutoReboot(),
+    refreshLockFeatureUpdate(),
   ])
   channel.value = await GetUpdateChannel()
 })
 
+const certsBusy = useTaskRunning('update-certs')
+const kglBusy = useTaskRunning('update-kgl')
+
 async function doCerts() {
-  const msg = await UpdateCertificates()
-  notify.create({ title: i18n('upd.certsTitle'), description: msg, duration: 5000 })
+  const { skipped, result, error } = await runBackgroundTask({
+    key: 'update-certs',
+    title: i18n('upd.certsTask'),
+    description: i18n('common.bgTaskRunningHint'),
+    run: () => UpdateCertificates(),
+  })
+  if (skipped) return
+  notify.create({
+    title: i18n('upd.certsTitle'),
+    description: error ? i18n('common.updateFailedDesc') : (result || ''),
+    type: error ? 'error' : 'info',
+    duration: 5000,
+  })
 }
 
 async function doKGL() {
-  const msg = await UpdateKGL()
-  notify.create({ title: i18n('upd.kglTitle'), description: msg, duration: 5000 })
+  const { skipped, result, error } = await runBackgroundTask({
+    key: 'update-kgl',
+    title: i18n('upd.kglTask'),
+    description: i18n('common.bgTaskRunningHint'),
+    run: () => UpdateKGL(),
+  })
+  if (skipped) return
+  notify.create({
+    title: i18n('upd.kglTitle'),
+    description: error ? i18n('common.updateFailedDesc') : (result || ''),
+    type: error ? 'error' : 'info',
+    duration: 5000,
+  })
 }
 
 async function onChannelChange(v: string) {
@@ -109,12 +141,16 @@ async function cancelChannel() {
       <div class="setting-row">
         <MdIcon name="verified" :size="20" class="row-icon" />
         <div><div class="row-label">{{ i18n('upd.certs') }}</div><div class="row-desc">{{ i18n('upd.certsDesc') }}</div></div>
-        <md-filled-tonal-button @click="doCerts">{{ i18n('upd.update') }}</md-filled-tonal-button>
+        <md-filled-tonal-button :disabled="certsBusy" @click="doCerts">
+          {{ certsBusy ? i18n('common.running') : i18n('upd.update') }}
+        </md-filled-tonal-button>
       </div>
       <div class="setting-row">
         <MdIcon name="menu_book" :size="20" class="row-icon" />
         <div><div class="row-label">{{ i18n('upd.kgl') }}</div><div class="row-desc">{{ i18n('upd.kglDesc') }}</div></div>
-        <md-filled-tonal-button @click="doKGL">{{ i18n('upd.update') }}</md-filled-tonal-button>
+        <md-filled-tonal-button :disabled="kglBusy" @click="doKGL">
+          {{ kglBusy ? i18n('common.running') : i18n('upd.update') }}
+        </md-filled-tonal-button>
       </div>
     </div>
 
@@ -150,6 +186,14 @@ async function cancelChannel() {
           <div class="row-desc">{{ i18n('upd.noAutoRebootDesc') }}</div>
         </div>
         <md-switch :selected="noAutoReboot" :disabled="noAutoRebootBusy" @change="onNoAutoRebootChange(($event.target as any).selected)" />
+      </div>
+      <div v-if="!pauseUpdates" class="setting-row">
+        <MdIcon name="lock" :size="20" class="row-icon" />
+        <div>
+          <div class="row-label">{{ i18n('upd.lockFeatureUpdate') }}</div>
+          <div class="row-desc">{{ i18n('upd.lockFeatureUpdateDesc') }}</div>
+        </div>
+        <md-switch :selected="lockFeatureUpdate" :disabled="lockFeatureUpdateBusy" @change="onLockFeatureUpdate(($event.target as any).selected)" />
       </div>
       <div v-if="!pauseUpdates" class="setting-row">
         <MdIcon name="rss_feed" :size="20" class="row-icon" />

@@ -6,12 +6,20 @@ import MdIcon from './MdIcon.vue'
 import { searchIndex, type SearchEntry } from '../searchIndex'
 import { useNotify } from '../composables/useNotify'
 import { setThemeColor, applyThemeColor } from '../composables/useThemeColor'
+import { backgroundTaskState, runBackgroundTask } from '../composables/useBackgroundTasks'
 import {
   RestartExplorer,
   FlushDnsCache,
   ResetWinsock,
   ClearTempFiles,
+  ClearShaderCache,
   RebuildIconCache,
+  ResetWindowsUpdateCache,
+  ResetStoreCache,
+  AnalyzeWinSxS,
+  CleanWinSxS,
+  CreateRestorePoint,
+  OpenSystemRestoreUI,
   OpenSystemTool,
   OpenLogDir,
 } from '../../wailsjs/go/main/App'
@@ -64,18 +72,149 @@ const commands: CommandEntry[] = [
     },
   },
   {
-    kind: 'cmd', id: 'clean-temp', cmd: 'clean temp', descKey: 'cmd.cleanTemp', keywords: 'clear cache disk',
+    kind: 'cmd', id: 'clean-temp', cmd: 'clean temp', descKey: 'cmd.cleanTemp', keywords: 'clear cache disk 临时文件',
     run: async () => {
-      const msg = await ClearTempFiles()
-      notify.create({ title: 'clean temp', description: msg, type: 'success', duration: 5000 })
+      const { skipped, result, error } = await runBackgroundTask({
+        key: 'clear-temp-files',
+        title: i18n('perf.clearTempTask'),
+        description: i18n('common.bgTaskRunningHint'),
+        run: () => ClearTempFiles(),
+      })
+      if (skipped) return
+      notify.create({
+        title: i18n('perf.clearTempTitle'),
+        description: error ? i18n('common.updateFailedDesc') : (result || ''),
+        type: error ? 'error' : 'success',
+        duration: 5000,
+      })
     },
   },
   {
-    kind: 'cmd', id: 'rebuild-icons', cmd: 'rebuild icon cache', descKey: 'cmd.rebuildIconCache', keywords: 'thumb explorer',
+    kind: 'cmd', id: 'clean-shader', cmd: 'clean shader', descKey: 'cmd.cleanShader', keywords: 'gpu nvidia amd cache 着色器',
     run: async () => {
-      const ok = await RebuildIconCache()
-      notify.create({ title: 'rebuild icon cache', description: ok ? i18n('util.rebuildIconCacheSuccess') : i18n('common.updateFailedDesc'), type: ok ? 'success' : 'error', duration: 4000 })
+      const { skipped, result, error } = await runBackgroundTask({
+        key: 'clear-shader-cache',
+        title: i18n('perf.clearShaderTask'),
+        description: i18n('common.bgTaskRunningHint'),
+        run: () => ClearShaderCache(),
+      })
+      if (skipped) return
+      notify.create({
+        title: i18n('perf.shaderCache'),
+        description: error ? i18n('common.updateFailedDesc') : (result || ''),
+        type: error ? 'error' : 'success',
+        duration: 5000,
+      })
     },
+  },
+  {
+    kind: 'cmd', id: 'rebuild-icons', cmd: 'rebuild icon cache', descKey: 'cmd.rebuildIconCache', keywords: 'thumb explorer 图标缓存',
+    run: async () => {
+      const { skipped, result, error } = await runBackgroundTask({
+        key: 'rebuild-icon-cache',
+        title: i18n('util.rebuildIconCacheTask'),
+        description: i18n('common.bgTaskRunningHint'),
+        run: () => RebuildIconCache(),
+      })
+      if (skipped) return
+      const ok = !error && Boolean(result)
+      notify.create({ title: i18n('util.rebuildIconCache'), description: ok ? i18n('util.rebuildIconCacheSuccess') : i18n('common.updateFailedDesc'), type: ok ? 'success' : 'error', duration: 4000 })
+    },
+  },
+  {
+    kind: 'cmd', id: 'reset-wu-cache', cmd: 'reset update cache', descKey: 'cmd.resetWuCache', keywords: 'windows update softwaredistribution 更新缓存',
+    run: async () => {
+      const { skipped, result, error } = await runBackgroundTask({
+        key: 'reset-wu-cache',
+        title: i18n('util.resetWuCacheTask'),
+        description: i18n('common.bgTaskRunningHint'),
+        run: () => ResetWindowsUpdateCache(),
+      })
+      if (skipped) return
+      const ok = !error && (() => { try { return JSON.parse(result || '{}')?.ok } catch { return false } })()
+      notify.create({ title: i18n('util.resetWuCache'), description: ok ? i18n('util.resetWuCacheSuccess') : i18n('common.updateFailedDesc'), type: ok ? 'success' : 'error', duration: 5000 })
+    },
+  },
+  {
+    kind: 'cmd', id: 'reset-store-cache', cmd: 'reset store cache', descKey: 'cmd.resetStoreCache', keywords: 'wsreset microsoft store 商店缓存',
+    run: async () => {
+      const { skipped, result, error } = await runBackgroundTask({
+        key: 'reset-store-cache',
+        title: i18n('util.resetStoreCacheTask'),
+        description: i18n('common.bgTaskRunningHint'),
+        run: () => ResetStoreCache(),
+      })
+      if (skipped) return
+      const ok = !error && Boolean(result)
+      notify.create({ title: i18n('util.resetStoreCache'), description: ok ? i18n('util.resetStoreCacheSuccess') : i18n('common.updateFailedDesc'), type: ok ? 'success' : 'error', duration: 5000 })
+    },
+  },
+  {
+    kind: 'cmd', id: 'analyze-winsxs', cmd: 'analyze winsxs', descKey: 'cmd.analyzeWinSxS', keywords: 'dism component store 分析',
+    run: async () => {
+      const { skipped, result, error } = await runBackgroundTask({
+        key: 'winsxs-analyze',
+        conflictKeys: ['winsxs-clean'],
+        title: i18n('util.winsxsAnalyzingTask'),
+        description: i18n('common.bgTaskRunningHint'),
+        run: () => AnalyzeWinSxS(),
+      })
+      if (skipped) return
+      try {
+        const parsed = error ? { error: String(error) } : JSON.parse(result || '{}')
+        backgroundTaskState.winsxsInfo = parsed
+        if (parsed?.error) {
+          notify.create({ title: i18n('util.winsxsAnalyzeFailed'), description: parsed.error, type: 'error', duration: 5000 })
+        } else {
+          notify.create({
+            title: i18n('util.winsxsAnalyzeDone'),
+            description: i18n('util.winsxsResult', { size: parsed.actualSize || '-', reclaimable: parsed.reclaimable || '0', rec: parsed.recommended ? i18n('util.yes') : i18n('util.no') }),
+            type: 'success',
+            duration: 6000,
+          })
+        }
+      } catch {
+        notify.create({ title: i18n('util.winsxsAnalyzeFailed'), type: 'error', duration: 5000 })
+      }
+    },
+  },
+  {
+    kind: 'cmd', id: 'clean-winsxs', cmd: 'clean winsxs', descKey: 'cmd.cleanWinSxS', keywords: 'dism component store 清理',
+    run: async () => {
+      const { skipped, result, error } = await runBackgroundTask({
+        key: 'winsxs-clean',
+        conflictKeys: ['winsxs-analyze'],
+        title: i18n('util.winsxsCleaningTask'),
+        description: i18n('common.bgTaskRunningHint'),
+        run: () => CleanWinSxS(),
+      })
+      if (skipped) return
+      const ok = !error && result === 'ok'
+      notify.create({ title: ok ? i18n('util.winsxsCleanDone') : i18n('util.winsxsCleanFailed'), description: ok ? '' : (error ? String(error) : (result || '')), type: ok ? 'success' : 'error', duration: 5000 })
+    },
+  },
+  {
+    kind: 'cmd', id: 'create-restore-point', cmd: 'create restore point', descKey: 'cmd.createRestorePoint', keywords: 'backup snapshot 还原点',
+    run: async () => {
+      const { skipped, result, error } = await runBackgroundTask({
+        key: 'create-restore-point',
+        title: i18n('util.restorePointCreatingTask'),
+        description: i18n('common.bgTaskRunningHint'),
+        run: () => CreateRestorePoint(i18n('util.restorePointDefaultName')),
+      })
+      if (skipped) return
+      const res = !error ? (() => { try { return JSON.parse(result || '{}') } catch { return {} } })() : { ok: false, error: String(error) }
+      notify.create({
+        title: res?.ok ? i18n('util.restorePointCreated') : i18n('util.restorePointFailed'),
+        description: res?.ok ? (res.description || i18n('util.restorePointDefaultName')) : (res?.error || i18n('common.updateFailedDesc')),
+        type: res?.ok ? 'success' : 'error',
+        duration: 5000,
+      })
+    },
+  },
+  {
+    kind: 'cmd', id: 'open-system-restore', cmd: 'open system restore', descKey: 'cmd.openSystemRestore', keywords: 'rstrui 还原向导',
+    run: () => { void OpenSystemRestoreUI() },
   },
   { kind: 'cmd', id: 'open-hosts', cmd: 'open hosts', descKey: 'cmd.openHosts', keywords: 'notepad network', run: () => { void OpenSystemTool('hosts') } },
   { kind: 'cmd', id: 'open-regedit', cmd: 'open regedit', descKey: 'cmd.openRegedit', keywords: 'registry', run: () => { void OpenSystemTool('regedit') } },

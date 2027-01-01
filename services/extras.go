@@ -34,8 +34,15 @@ func SetCopilotDisabled(disable bool) bool {
 	if disable {
 		err1 := utils.RegSetDWordE(registry.CURRENT_USER, copilotPolicyPath, "TurnOffWindowsCopilot", 1)
 		err2 := utils.RegSetDWordE(registry.LOCAL_MACHINE, copilotPolicyPath, "TurnOffWindowsCopilot", 1)
+		// Recall & Click to Do（Win11 24H2 / 25H2）
 		_ = utils.RegSetDWordE(registry.CURRENT_USER, aiDataPolicyPath, "DisableAIDataAnalysis", 1)
 		_ = utils.RegSetDWordE(registry.LOCAL_MACHINE, aiDataPolicyPath, "DisableAIDataAnalysis", 1)
+		_ = utils.RegSetDWordE(registry.CURRENT_USER, aiDataPolicyPath, "AllowRecallEnablement", 0)
+		_ = utils.RegSetDWordE(registry.LOCAL_MACHINE, aiDataPolicyPath, "AllowRecallEnablement", 0)
+		_ = utils.RegSetDWordE(registry.CURRENT_USER, aiDataPolicyPath, "TurnOffSavingSnapshots", 1)
+		_ = utils.RegSetDWordE(registry.LOCAL_MACHINE, aiDataPolicyPath, "TurnOffSavingSnapshots", 1)
+		_ = utils.RegSetDWordE(registry.CURRENT_USER, aiDataPolicyPath, "DisableClickToDo", 1)
+		_ = utils.RegSetDWordE(registry.LOCAL_MACHINE, aiDataPolicyPath, "DisableClickToDo", 1)
 		if err1 != nil && err2 != nil {
 			reportErr("SetCopilotDisabled(HKCU)", err1)
 			return reportErr("SetCopilotDisabled(HKLM)", err2)
@@ -44,9 +51,100 @@ func SetCopilotDisabled(disable bool) bool {
 	}
 	_ = deleteIgnoringMissing(registry.CURRENT_USER, copilotPolicyPath, "TurnOffWindowsCopilot")
 	_ = deleteIgnoringMissing(registry.LOCAL_MACHINE, copilotPolicyPath, "TurnOffWindowsCopilot")
-	_ = deleteIgnoringMissing(registry.CURRENT_USER, aiDataPolicyPath, "DisableAIDataAnalysis")
-	_ = deleteIgnoringMissing(registry.LOCAL_MACHINE, aiDataPolicyPath, "DisableAIDataAnalysis")
+	for _, valName := range []string{"DisableAIDataAnalysis", "AllowRecallEnablement", "TurnOffSavingSnapshots", "DisableClickToDo"} {
+		_ = deleteIgnoringMissing(registry.CURRENT_USER, aiDataPolicyPath, valName)
+		_ = deleteIgnoringMissing(registry.LOCAL_MACHINE, aiDataPolicyPath, valName)
+	}
 	return true
+}
+
+// --- 安全与隐私：遥测策略/服务（DiagTrack + AllowTelemetry）与系统广告/推荐 ---
+
+const (
+	dataCollectionPolicyPath    = `SOFTWARE\Policies\Microsoft\Windows\DataCollection`
+	dataCollectionPolicyCurPath = `SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection`
+	diagTrackServicePath        = `SYSTEM\CurrentControlSet\Services\DiagTrack`
+	dmwappushServicePath        = `SYSTEM\CurrentControlSet\Services\dmwappushservice`
+
+	advertisingInfoPath       = `Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo`
+	privacyTailoredPath       = `Software\Microsoft\Windows\CurrentVersion\Privacy`
+	userProfileEngagementPath = `Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement`
+	cloudContentPolicyPath    = `SOFTWARE\Policies\Microsoft\Windows\CloudContent`
+)
+
+func GetTelemetryPolicyDisabledStatus() bool {
+	v, err := utils.RegReadDWord(registry.LOCAL_MACHINE, dataCollectionPolicyPath, "AllowTelemetry")
+	if err != nil || v != 0 {
+		return false
+	}
+	// 如果系统存在 DiagTrack 服务，检查是否已禁用（Start == 4）
+	if st, err := utils.RegReadDWord(registry.LOCAL_MACHINE, diagTrackServicePath, "Start"); err == nil && st != 4 {
+		return false
+	}
+	return true
+}
+
+func SetTelemetryPolicyDisabled(disable bool) bool {
+	if disable {
+		ok := reportErr("SetTelemetryPolicyDisabled", utils.RegSetDWordE(registry.LOCAL_MACHINE, dataCollectionPolicyPath, "AllowTelemetry", 0))
+		_ = utils.RegSetDWordE(registry.LOCAL_MACHINE, dataCollectionPolicyCurPath, "AllowTelemetry", 0)
+		// 禁用并停止 DiagTrack 与 dmwappushservice（不存在时静默忽略）
+		if _, err := utils.RegReadDWord(registry.LOCAL_MACHINE, diagTrackServicePath, "Start"); err == nil {
+			_ = utils.RegSetDWordE(registry.LOCAL_MACHINE, diagTrackServicePath, "Start", 4)
+			_ = utils.RunHide("sc.exe", "stop", "DiagTrack")
+		}
+		if _, err := utils.RegReadDWord(registry.LOCAL_MACHINE, dmwappushServicePath, "Start"); err == nil {
+			_ = utils.RegSetDWordE(registry.LOCAL_MACHINE, dmwappushServicePath, "Start", 4)
+			_ = utils.RunHide("sc.exe", "stop", "dmwappushservice")
+		}
+		return ok
+	}
+
+	ok := reportErr("SetTelemetryPolicyDisabled", deleteIgnoringMissing(registry.LOCAL_MACHINE, dataCollectionPolicyPath, "AllowTelemetry"))
+	_ = deleteIgnoringMissing(registry.LOCAL_MACHINE, dataCollectionPolicyCurPath, "AllowTelemetry")
+	if _, err := utils.RegReadDWord(registry.LOCAL_MACHINE, diagTrackServicePath, "Start"); err == nil {
+		_ = utils.RegSetDWordE(registry.LOCAL_MACHINE, diagTrackServicePath, "Start", 2) // Automatic
+		_ = utils.RunHide("sc.exe", "start", "DiagTrack")
+	}
+	if _, err := utils.RegReadDWord(registry.LOCAL_MACHINE, dmwappushServicePath, "Start"); err == nil {
+		_ = utils.RegSetDWordE(registry.LOCAL_MACHINE, dmwappushServicePath, "Start", 3) // Manual
+	}
+	return ok
+}
+
+var adsContentDeliveryKeys = []string{
+	"SubscribedContent-338393Enabled", // 设置页建议
+	"SubscribedContent-353694Enabled", // 设置页建议
+	"SubscribedContent-353696Enabled", // 设置页建议
+	"SubscribedContent-338388Enabled", // 开始菜单建议
+	"SubscribedContent-338389Enabled", // 使用技巧和建议
+	"SystemPaneSuggestionsEnabled",    // 开始菜单推广
+	"SoftLandingEnabled",              // Windows 提示与技巧
+}
+
+func GetDisableAdsStatus() bool {
+	adID, err1 := utils.RegReadDWord(registry.CURRENT_USER, advertisingInfoPath, "Enabled")
+	scoobe, err2 := utils.RegReadDWord(registry.CURRENT_USER, userProfileEngagementPath, "ScoobeSystemSettingEnabled")
+	return err1 == nil && adID == 0 && err2 == nil && scoobe == 0
+}
+
+func SetDisableAds(disable bool) bool {
+	var val uint32 = 1
+	if disable {
+		val = 0
+	}
+	ok1 := reportErr("SetDisableAds(AdvertisingInfo)", utils.RegSetDWordE(registry.CURRENT_USER, advertisingInfoPath, "Enabled", val))
+	ok2 := reportErr("SetDisableAds(Scoobe)", utils.RegSetDWordE(registry.CURRENT_USER, userProfileEngagementPath, "ScoobeSystemSettingEnabled", val))
+	_ = utils.RegSetDWordE(registry.CURRENT_USER, privacyTailoredPath, "TailoredExperiencesWithDiagnosticDataEnabled", val)
+	for _, name := range adsContentDeliveryKeys {
+		_ = utils.RegSetDWordE(registry.CURRENT_USER, contentDeliveryPath, name, val)
+	}
+	if disable {
+		_ = utils.RegSetDWordE(registry.LOCAL_MACHINE, cloudContentPolicyPath, "DisableWindowsConsumerFeatures", 1)
+	} else {
+		_ = deleteIgnoringMissing(registry.LOCAL_MACHINE, cloudContentPolicyPath, "DisableWindowsConsumerFeatures")
+	}
+	return ok1 && ok2
 }
 
 // --- 性能：UWP 后台应用 / HAGS / 系统临时文件清理 ---
@@ -691,4 +789,97 @@ func SetUcpdEnabled(enable bool) bool {
 	// 同步启用或禁用 UCPD velocity 计划任务（任务不存在时静默忽略）
 	_ = utils.RunHide("schtasks", "/Change", "/TN", ucpdVelocityTask, taskFlag)
 	return true
+}
+
+// --- 社区高频痛点（第二批）：锁定系统大版本 / 任务栏结束任务 / 资源管理器广告与隐私 / 开机自启无延迟 / 任务栏秒数 ---
+
+const (
+	wuPolicyPath               = `SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate`
+	taskbarDevSettingsPath     = `Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings`
+	explorerBasePath           = `Software\Microsoft\Windows\CurrentVersion\Explorer`
+	explorerSerializePath      = `Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize`
+)
+
+func GetLockFeatureUpdateStatus() bool {
+	v, err := utils.RegReadDWord(registry.LOCAL_MACHINE, wuPolicyPath, "TargetReleaseVersion")
+	return err == nil && v == 1
+}
+
+func SetLockFeatureUpdate(lock bool) bool {
+	if lock {
+		displayVer, _, _ := utils.RegReadString(registry.LOCAL_MACHINE,
+			`SOFTWARE\Microsoft\Windows NT\CurrentVersion`, "DisplayVersion")
+		if displayVer == "" {
+			displayVer = "24H2"
+		}
+		buildStr, _, _ := utils.RegReadString(registry.LOCAL_MACHINE,
+			`SOFTWARE\Microsoft\Windows NT\CurrentVersion`, "CurrentBuild")
+		prodVer := "Windows 11"
+		if len(buildStr) >= 5 && buildStr < "22000" {
+			prodVer = "Windows 10"
+		}
+		ok1 := reportErr("SetLockFeatureUpdate(Flag)", utils.RegSetDWordE(registry.LOCAL_MACHINE, wuPolicyPath, "TargetReleaseVersion", 1))
+		ok2 := reportErr("SetLockFeatureUpdate(Info)", utils.RegWriteStringE(registry.LOCAL_MACHINE, wuPolicyPath, "TargetReleaseVersionInfo", displayVer))
+		_ = utils.RegWriteStringE(registry.LOCAL_MACHINE, wuPolicyPath, "ProductVersion", prodVer)
+		return ok1 && ok2
+	}
+	ok1 := reportErr("SetLockFeatureUpdate(DelFlag)", deleteIgnoringMissing(registry.LOCAL_MACHINE, wuPolicyPath, "TargetReleaseVersion"))
+	_ = deleteIgnoringMissing(registry.LOCAL_MACHINE, wuPolicyPath, "TargetReleaseVersionInfo")
+	_ = deleteIgnoringMissing(registry.LOCAL_MACHINE, wuPolicyPath, "ProductVersion")
+	return ok1
+}
+
+func GetTaskbarEndTaskStatus() bool {
+	v, err := utils.RegReadDWord(registry.CURRENT_USER, taskbarDevSettingsPath, "TaskbarEndTask")
+	return err == nil && v == 1
+}
+
+func SetTaskbarEndTask(enable bool) bool {
+	var val uint32 = 0
+	if enable {
+		val = 1
+	}
+	return reportErr("SetTaskbarEndTask", utils.RegSetDWordE(registry.CURRENT_USER, taskbarDevSettingsPath, "TaskbarEndTask", val))
+}
+
+func GetDisableExplorerAdsStatus() bool {
+	syncNotif, err1 := utils.RegReadDWord(registry.CURRENT_USER, explorerAdvPath, "ShowSyncProviderNotifications")
+	recent, err2 := utils.RegReadDWord(registry.CURRENT_USER, explorerBasePath, "ShowRecent")
+	return err1 == nil && syncNotif == 0 && err2 == nil && recent == 0
+}
+
+func SetDisableExplorerAds(disable bool) bool {
+	var val uint32 = 1
+	if disable {
+		val = 0
+	}
+	ok1 := reportErr("SetDisableExplorerAds(Sync)", utils.RegSetDWordE(registry.CURRENT_USER, explorerAdvPath, "ShowSyncProviderNotifications", val))
+	ok2 := reportErr("SetDisableExplorerAds(Recent)", utils.RegSetDWordE(registry.CURRENT_USER, explorerBasePath, "ShowRecent", val))
+	_ = utils.RegSetDWordE(registry.CURRENT_USER, explorerBasePath, "ShowFrequent", val)
+	return ok1 && ok2
+}
+
+func GetDisableStartupDelayStatus() bool {
+	v, err := utils.RegReadDWord(registry.CURRENT_USER, explorerSerializePath, "StartupDelayInMSec")
+	return err == nil && v == 0
+}
+
+func SetDisableStartupDelay(disable bool) bool {
+	if disable {
+		return reportErr("SetDisableStartupDelay", utils.RegSetDWordE(registry.CURRENT_USER, explorerSerializePath, "StartupDelayInMSec", 0))
+	}
+	return reportErr("SetDisableStartupDelay", deleteIgnoringMissing(registry.CURRENT_USER, explorerSerializePath, "StartupDelayInMSec"))
+}
+
+func GetTaskbarSecondsStatus() bool {
+	v, err := utils.RegReadDWord(registry.CURRENT_USER, explorerAdvPath, "ShowSecondsInSystemClock")
+	return err == nil && v == 1
+}
+
+func SetTaskbarSeconds(show bool) bool {
+	var val uint32 = 0
+	if show {
+		val = 1
+	}
+	return reportErr("SetTaskbarSeconds", utils.RegSetDWordE(registry.CURRENT_USER, explorerAdvPath, "ShowSecondsInSystemClock", val))
 }

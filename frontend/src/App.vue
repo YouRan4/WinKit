@@ -6,8 +6,9 @@ import MdIcon from './components/MdIcon.vue'
 import MdToastContainer from './components/MdToastContainer.vue'
 import { initThemeColor, applyThemeColor } from './composables/useThemeColor'
 import { explorerRestartPrompt } from './composables/useExplorerRestartPrompt'
+import { useNotify } from './composables/useNotify'
 import GlobalSearch from './components/GlobalSearch.vue'
-import { RestartExplorer } from '../wailsjs/go/main/App'
+import { RestartExplorer, EnsureInitialRestorePoint } from '../wailsjs/go/main/App'
 
 const iconMap: Record<string, string> = {
   home: 'home',
@@ -17,11 +18,14 @@ const iconMap: Record<string, string> = {
   utilities: 'build',
   updates: 'system_update_alt',
   appx: 'deployed_code',
+  startup: 'monitoring',
+  contextMenu: 'menu',
 }
 
 const router = useRouter()
 const route = useRoute()
 const { t: i18n } = useI18n()
+const notify = useNotify()
 
 const isDark = ref(true)
 
@@ -84,6 +88,25 @@ onMounted(() => {
       applyTheme(e.matches)
     }
   })
+
+  // 首次启动时后台异步创建一个 WinKit 系统还原点（不阻塞 UI）
+  EnsureInitialRestorePoint()
+    .then(raw => {
+      try {
+        const res = JSON.parse(raw)
+        if (res?.status === 'created') {
+          notify.create({
+            title: i18n('util.restorePointTitle'),
+            description: i18n('util.restorePointAutoCreated'),
+            type: 'success',
+            duration: 6000,
+          })
+        }
+      } catch {
+        // ignore
+      }
+    })
+    .catch(() => {})
 })
 
 const navItems = computed(() => [
@@ -94,6 +117,8 @@ const navItems = computed(() => [
   { path: '/utilities', name: 'utilities', label: i18n('nav.utilities') },
   { path: '/updates', name: 'updates', label: i18n('nav.updates') },
   { path: '/appx', name: 'appx', label: i18n('nav.appx') },
+  { path: '/startup', name: 'startup', label: i18n('nav.startup') },
+  { path: '/context-menu', name: 'contextMenu', label: i18n('nav.contextMenu') },
 ])
 
 const activeName = computed(() => (route.name as string) || 'home')

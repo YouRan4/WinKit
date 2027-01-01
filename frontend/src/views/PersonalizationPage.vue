@@ -24,6 +24,9 @@ import {
   GetDesktopThisPcStatus, SetDesktopThisPc,
   GetHideOneDriveNavStatus, SetHideOneDriveNav,
   GetDisableSilentAppsStatus, SetDisableSilentApps,
+  GetTaskbarEndTaskStatus, SetTaskbarEndTask,
+  GetDisableExplorerAdsStatus, SetDisableExplorerAds,
+  GetTaskbarSecondsStatus, SetTaskbarSeconds,
 } from '../../wailsjs/go/main/App'
 
 import { useBackendToggle } from '../composables/useBackendToggle'
@@ -95,6 +98,15 @@ const { value: hideOneDriveNav, refresh: refreshHideOneDriveNav, onUpdate: onHid
 const { value: disableSilentApps, refresh: refreshSilentApps, onUpdate: onSilentApps, busy: silentAppsBusy } = useBackendToggle(
   GetDisableSilentAppsStatus, SetDisableSilentApps, () => i18n('pers.disableSilentApps'),
 )
+const { value: taskbarEndTask, refresh: refreshTaskbarEndTask, onUpdate: onTaskbarEndTask, busy: taskbarEndTaskBusy } = useBackendToggle(
+  GetTaskbarEndTaskStatus, SetTaskbarEndTask, () => i18n('pers.taskbarEndTask'),
+)
+const { value: disableExplorerAds, refresh: refreshExplorerAds, onUpdate: onExplorerAds, busy: explorerAdsBusy } = useBackendToggle(
+  GetDisableExplorerAdsStatus, SetDisableExplorerAds, () => i18n('pers.disableExplorerAds'), explorerRestartPrompt.show,
+)
+const { value: taskbarSeconds, refresh: refreshTaskbarSeconds, onUpdate: onTaskbarSeconds, busy: taskbarSecondsBusy } = useBackendToggle(
+  GetTaskbarSecondsStatus, SetTaskbarSeconds, () => i18n('pers.taskbarSeconds'),
+)
 
 onMounted(async () => {
   notif.value = await GetNotificationStatus()
@@ -119,6 +131,9 @@ onMounted(async () => {
     refreshDesktopThisPc(),
     refreshHideOneDriveNav(),
     refreshSilentApps(),
+    refreshTaskbarEndTask(),
+    refreshExplorerAds(),
+    refreshTaskbarSeconds(),
   ])
 })
 
@@ -244,6 +259,21 @@ async function onNotifChange(v: string) {
         <MdIcon name="remove_moderator" :size="20" class="row-icon" />
         <div><div class="row-label">{{ i18n('pers.disableSilentApps') }}</div><div class="row-desc">{{ i18n('pers.disableSilentAppsDesc') }}</div></div>
         <md-switch :selected="disableSilentApps" :disabled="silentAppsBusy" @change="onSilentApps(($event.target as any).selected)" />
+      </div>
+      <div class="setting-row">
+        <MdIcon name="close" :size="20" class="row-icon" />
+        <div><div class="row-label">{{ i18n('pers.taskbarEndTask') }}</div><div class="row-desc">{{ i18n('pers.taskbarEndTaskDesc') }}</div></div>
+        <md-switch :selected="taskbarEndTask" :disabled="taskbarEndTaskBusy" @change="onTaskbarEndTask(($event.target as any).selected)" />
+      </div>
+      <div class="setting-row">
+        <MdIcon name="visibility_off" :size="20" class="row-icon" />
+        <div><div class="row-label">{{ i18n('pers.disableExplorerAds') }}</div><div class="row-desc">{{ i18n('pers.disableExplorerAdsDesc') }}</div></div>
+        <md-switch :selected="disableExplorerAds" :disabled="explorerAdsBusy" @change="onExplorerAds(($event.target as any).selected)" />
+      </div>
+      <div class="setting-row">
+        <MdIcon name="monitoring" :size="20" class="row-icon" />
+        <div><div class="row-label">{{ i18n('pers.taskbarSeconds') }}</div><div class="row-desc">{{ i18n('pers.taskbarSecondsDesc') }}</div></div>
+        <md-switch :selected="taskbarSeconds" :disabled="taskbarSecondsBusy" @change="onTaskbarSeconds(($event.target as any).selected)" />
       </div>
     </div>
     <div class="setting-card">

@@ -108,29 +108,31 @@ async function doUninstall() {
   <div class="page">
     <WaitModal :show="showModal" :text="modalText" />
 
-    <div class="setting-card">
+    <div class="setting-card appx-top-card">
       <div class="setting-card-header setting-card-header--flat">
         <span class="header-title">{{ i18n('appx.title') }}</span>
       </div>
-      <div class="setting-row">
-        <MdIcon name="deployed_code" :size="20" class="row-icon" />
-        <div style="flex:1">
-          <div class="row-label">{{ i18n('appx.desc') }}</div>
-        </div>
-        <md-filled-tonal-button :disabled="loading" @click="loadPackages">
-          <MdIcon slot="icon" name="refresh" :size="18" :class="{ spinning: loading }" />
-          {{ i18n('appx.refresh') }}
-        </md-filled-tonal-button>
-      </div>
-      <div class="setting-row">
+      <div class="setting-row appx-search-row">
         <md-outlined-text-field
-          style="width: 100%"
+          class="appx-search-input"
           :value="searchText"
           :placeholder="i18n('appx.search')"
           @input="searchText = ($event.target as any).value"
         >
           <MdIcon slot="leading-icon" name="search" :size="20" />
+          <md-icon-button
+            v-if="searchText"
+            slot="trailing-icon"
+            @click="searchText = ''"
+            :aria-label="i18n('appx.cancel')"
+          >
+            <MdIcon name="close" :size="18" />
+          </md-icon-button>
         </md-outlined-text-field>
+        <md-filled-tonal-button :disabled="loading" @click="loadPackages">
+          <MdIcon slot="icon" name="refresh" :size="18" :class="{ spinning: loading }" />
+          {{ i18n('appx.refresh') }}
+        </md-filled-tonal-button>
       </div>
     </div>
 
@@ -146,10 +148,14 @@ async function doUninstall() {
         <span>{{ i18n('appx.loading') }}</span>
       </div>
       <div v-if="expandUserApps && !loading" class="appx-scroll">
-        <div v-for="pkg in filteredUserApps" :key="pkg.PackageFullName" class="setting-row">
+        <div v-for="pkg in filteredUserApps" :key="pkg.PackageFullName" class="setting-row appx-item-row">
           <div style="flex:1; min-width:0">
-            <div class="row-label">{{ pkg.DisplayName }}</div>
-            <div class="row-desc" style="font-family:monospace; font-size:11.5px">{{ pkg.Name }}</div>
+            <div class="row-label truncate">{{ pkg.DisplayName }}</div>
+            <div
+              v-if="pkg.Name.toLowerCase() !== pkg.DisplayName.toLowerCase()"
+              class="row-desc appx-mono truncate"
+              :title="pkg.Name"
+            >{{ pkg.Name }}</div>
           </div>
           <div class="pkg-ver">{{ pkg.Version }}</div>
           <md-outlined-button :disabled="pkg.NonRemovable" @click.stop="confirmUninstall(pkg)">
@@ -174,10 +180,14 @@ async function doUninstall() {
         <span>{{ i18n('appx.loading') }}</span>
       </div>
       <div v-if="expandSystemApps && !loading" class="appx-scroll">
-        <div v-for="pkg in filteredSystemApps" :key="pkg.PackageFullName" class="setting-row">
+        <div v-for="pkg in filteredSystemApps" :key="pkg.PackageFullName" class="setting-row appx-item-row">
           <div style="flex:1; min-width:0">
-            <div class="row-label">{{ pkg.DisplayName }}</div>
-            <div class="row-desc" style="font-family:monospace; font-size:11.5px">{{ pkg.Name }}</div>
+            <div class="row-label truncate">{{ pkg.DisplayName }}</div>
+            <div
+              v-if="pkg.Name.toLowerCase() !== pkg.DisplayName.toLowerCase()"
+              class="row-desc appx-mono truncate"
+              :title="pkg.Name"
+            >{{ pkg.Name }}</div>
           </div>
           <div class="pkg-ver">{{ pkg.Version }}</div>
           <md-outlined-button :disabled="pkg.NonRemovable" @click.stop="confirmUninstall(pkg)">
@@ -209,6 +219,30 @@ async function doUninstall() {
 </template>
 
 <style scoped>
+.appx-top-card {
+  margin-bottom: 16px;
+}
+.appx-search-row {
+  padding: 12px 16px;
+  gap: 12px;
+}
+.appx-search-input {
+  flex: 1;
+  min-width: 0;
+}
+.appx-item-row {
+  padding: 12px 18px;
+}
+.appx-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  opacity: 0.72;
+}
+.truncate {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .count-chip {
   font-size: 12px;
   font-weight: 600;

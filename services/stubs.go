@@ -110,7 +110,9 @@ func GetSafeBootMode() string      { return "normal" }
 func SetSafeBoot(mode string) bool { return false }
 func RebootSystem() bool           { return false }
 func RebootToBios() bool           { return false }
-func GetSystemInfo() string        { return `{"os":"","build":"","cpu":"","ram":"","ipv4":"","ipv6":""}` }
+func GetSystemInfo() string {
+	return `{"os":"","build":"","cpu":"","gpu":"","ram":"","uptimeSeconds":0,"secureBoot":"unsupported","tpmVersion":"","ipv4":"","ipv6":""}`
+}
 
 func ListAppxPackages() string           { return "[]" }
 func UninstallAppx(fullName string) bool { return false }
@@ -119,11 +121,13 @@ func ListIfeoEntries() string                    { return "[]" }
 func AddIfeoEntry(exeName, debugger string) bool { return false }
 func RemoveIfeoEntry(exeName string) bool        { return false }
 func GetRunningProcesses() string                { return "[]" }
-func SetDns(code string) bool                    { return false }
-func GetCurrentDns() string                      { return `{"adapter":"","primaryDns":"","secondaryDns":""}` }
 
 func GetCopilotDisabledStatus() bool        { return false }
 func SetCopilotDisabled(disable bool) bool  { return false }
+func GetTelemetryPolicyDisabledStatus() bool { return false }
+func SetTelemetryPolicyDisabled(d bool) bool { return false }
+func GetDisableAdsStatus() bool             { return false }
+func SetDisableAds(disable bool) bool       { return false }
 func GetBackgroundAppsDisabledStatus() bool { return false }
 func SetBackgroundAppsDisabled(d bool) bool { return false }
 func GetHagsStatus() bool                   { return false }
@@ -177,3 +181,42 @@ func SetDisableAmdUlps(disable bool) bool      { return false }
 func HasUcpdService() bool                     { return false }
 func GetUcpdStatus() bool                      { return false }
 func SetUcpdEnabled(enable bool) bool          { return false }
+
+func ListContextMenuItems() string { return "[]" }
+func SetContextMenuItemEnabled(kind, regPath, clsid string, enable bool) bool {
+	return false
+}
+func ListAllStartupItems() string                        { return "[]" }
+func ToggleStartupItem(itemJSON string, enable bool) bool { return false }
+func DeleteStartupItem(itemJSON string) bool             { return false }
+func AnalyzeWinSxS() string                              { return `{"error":"仅支持 Windows"}` }
+func CleanWinSxS() string                                { return "err:仅支持 Windows" }
+
+func EnsureInitialRestorePoint() string         { return `{"status":"skipped"}` }
+func ListRestorePoints() string                 { return "[]" }
+func CreateRestorePoint(description string) string {
+	return `{"ok":false,"error":"仅支持 Windows"}`
+}
+func OpenSystemRestoreUI() bool { return false }
+
+func ResetWindowsUpdateCache() string                { return `{"ok":false,"error":"仅支持 Windows"}` }
+func ResetStoreCache() bool                          { return false }
+func OpenTargetLocation(rawPath string) bool         { return false }
+func GetHostsData() string                           { return `{"entries":[],"groups":[]}` }
+func SaveHostsEntries(entriesJSON string) string     { return `{"ok":false,"error":"仅支持 Windows"}` }
+func GetPreventDeviceEncryptionStatus() bool         { return false }
+func SetPreventDeviceEncryption(prevent bool) bool   { return false }
+func ListBitLockerVolumes() string                   { return "[]" }
+func DisableBitLockerVolume(mountPoint string) string { return `{"ok":false,"error":"仅支持 Windows"}` }
+
+func GetLockFeatureUpdateStatus() bool          { return false }
+func SetLockFeatureUpdate(lock bool) bool       { return false }
+func GetTaskbarEndTaskStatus() bool             { return false }
+func SetTaskbarEndTask(enable bool) bool        { return false }
+func GetDisableExplorerAdsStatus() bool         { return false }
+func SetDisableExplorerAds(disable bool) bool   { return false }
+func GetDisableStartupDelayStatus() bool        { return false }
+func SetDisableStartupDelay(disable bool) bool  { return false }
+func GetTaskbarSecondsStatus() bool             { return false }
+func SetTaskbarSeconds(show bool) bool          { return false }
+func AnalyzeBsodLogs() string                   { return "[]" }

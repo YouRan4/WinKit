@@ -15,7 +15,38 @@ const showUpdateModal = ref(false)
 const updateInfo = ref<{ version: string; htmlBody: string; url: string } | null>(null)
 const version = ref('')
 const checking = ref(false)
-const info = ref({ os: '', build: '', cpu: '', ram: '', ipv4: '', ipv6: '' })
+const info = ref({
+  os: '',
+  build: '',
+  cpu: '',
+  gpu: '',
+  ram: '',
+  uptimeSeconds: 0,
+  secureBoot: 'unsupported',
+  tpmVersion: '',
+  ipv4: '',
+  ipv6: '',
+})
+
+const formattedUptime = computed(() => {
+  const sec = info.value.uptimeSeconds || 0
+  if (sec <= 0) return '—'
+  const d = Math.floor(sec / 86400)
+  const h = Math.floor((sec % 86400) / 3600)
+  const m = Math.floor((sec % 3600) / 60)
+  if (locale.value === 'zh') {
+    const parts: string[] = []
+    if (d > 0) parts.push(`${d} 天`)
+    if (h > 0 || d > 0) parts.push(`${h} 小时`)
+    parts.push(`${m} 分钟`)
+    return parts.join(' ')
+  }
+  const parts: string[] = []
+  if (d > 0) parts.push(`${d}d`)
+  if (h > 0 || d > 0) parts.push(`${h}h`)
+  parts.push(`${m}m`)
+  return parts.join(' ')
+})
 const proxyInfo = ref('')
 const currentLang = ref(locale.value)
 const langOptions = computed(() => [
@@ -159,8 +190,36 @@ async function onCheckUpdate() {
             <span class="kv-value">{{ info.cpu || '—' }}</span>
           </div>
           <div class="kv-row">
+            <span class="kv-label">{{ i18n('info.gpu') }}</span>
+            <span class="kv-value">{{ info.gpu || '—' }}</span>
+          </div>
+          <div class="kv-row">
             <span class="kv-label">{{ i18n('info.memory') }}</span>
             <span class="kv-value">{{ info.ram || '—' }}</span>
+          </div>
+          <div class="kv-row">
+            <span class="kv-label">{{ i18n('info.uptime') }}</span>
+            <span class="kv-value">{{ formattedUptime }}</span>
+          </div>
+          <div class="kv-row">
+            <span class="kv-label">{{ i18n('info.securityStatus') }}</span>
+            <div class="status-pills">
+              <span class="status-pill" :class="info.tpmVersion ? 'status-pill--ok' : 'status-pill--muted'">
+                {{ info.tpmVersion ? `TPM ${info.tpmVersion}` : i18n('info.tpmOff') }}
+              </span>
+              <span
+                class="status-pill"
+                :class="info.secureBoot === 'on' ? 'status-pill--ok' : 'status-pill--muted'"
+              >
+                {{
+                  info.secureBoot === 'on'
+                    ? i18n('info.secureBootOn')
+                    : info.secureBoot === 'off'
+                      ? i18n('info.secureBootOff')
+                      : i18n('info.secureBootUnsupported')
+                }}
+              </span>
+            </div>
           </div>
           <div class="kv-row">
             <span class="kv-label">IPv4</span>
@@ -178,7 +237,7 @@ async function onCheckUpdate() {
           </div>
           <div class="kv-row">
             <span class="kv-label">{{ i18n('info.proxy') }}</span>
-            <span class="kv-value kv-value--mono">{{ proxyInfo || '—' }}</span>
+            <span class="kv-value">{{ proxyInfo || '—' }}</span>
           </div>
         </div>
       </section>
@@ -402,7 +461,7 @@ async function onCheckUpdate() {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 12px 20px;
+  padding: 10px 20px;
   border-top: 1px solid var(--md-sys-color-outline-variant);
 }
 
@@ -411,22 +470,20 @@ async function onCheckUpdate() {
 }
 
 .kv-label {
+  font-family: var(--md-ref-typeface-plain);
   font-size: 13px;
   color: var(--md-sys-color-on-surface-variant);
   white-space: nowrap;
 }
 
 .kv-value {
+  font-family: var(--md-ref-typeface-plain);
+  font-variant-numeric: tabular-nums;
   font-size: 13.5px;
   font-weight: 500;
   color: var(--md-sys-color-on-surface);
   text-align: right;
   word-break: break-word;
-}
-
-.kv-value--mono {
-  font-size: 12px;
-  font-family: monospace;
 }
 
 .kv-copy {
@@ -438,7 +495,8 @@ async function onCheckUpdate() {
   padding: 4px 8px;
   margin: -4px -8px;
   border-radius: 8px;
-  font-family: inherit;
+  font-family: var(--md-ref-typeface-plain);
+  font-variant-numeric: tabular-nums;
   font-size: 13.5px;
   font-weight: 500;
   color: var(--md-sys-color-on-surface);
@@ -453,6 +511,33 @@ async function onCheckUpdate() {
 
 .copy-icon {
   opacity: 0.6;
+}
+
+.status-pills {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.status-pill {
+  font-family: var(--md-ref-typeface-plain);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  line-height: 1.5;
+}
+
+.status-pill--ok {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.status-pill--muted {
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 /* Preferences */
