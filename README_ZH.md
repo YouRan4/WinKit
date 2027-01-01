@@ -89,31 +89,73 @@
 
 ---
 
-## 开发与构建
+## 从源码部署与编译
 
-### 环境要求
-- Go 1.22+
-- Node.js 20+
-- [Wails CLI v2](https://wails.io/docs/gettingstarted/installation)
+### 1. 环境要求
+- **Windows 10 / 11**（已安装系统自带的 WebView2 Runtime）
+- **Git**
+- **Go 1.25+**
+- **Node.js 20+**（含 `npm` / `npx`）
+- **Wails CLI v2**（可选，仅在需要重新生成绑定或使用 `wails build` 时需要）
 
-### 常用命令
+### 2. 拉取源码
+```powershell
+git clone https://github.com/YouRan4/WinKit.git
+cd WinKit
+```
 
-```bash
-# 前端开发预览
-cd frontend && npm install && npm run dev
+### 3. 初始化依赖
+```powershell
+# （可选，国内网络建议配置 Go 代理）
+go env -w GOPROXY=https://goproxy.cn,direct
 
-# 前端类型检查与生产构建
-cd frontend && npx vue-tsc --noEmit -p tsconfig.app.json && npm run build
+# 下载 Go 模块依赖
+go mod download
+
+# 安装前端依赖
+cd frontend
+npm install
+cd ..
+```
+
+### 4. 编译前端资源
+Go 后端通过 `//go:embed all:frontend/dist` 嵌入前端产物，编译 `WinKit.exe` 前必须先构建前端：
+```powershell
+cd frontend
+npx vue-tsc --noEmit -p tsconfig.app.json
+npm run build
+cd ..
+```
+
+### 5. 编译出 WinKit.exe
+
+**方式一：直接使用 `go build`（无需安装 Wails CLI）**
+```powershell
+New-Item -ItemType Directory -Force -Path build/bin | Out-Null
+go build -tags desktop,production -ldflags="-H windowsgui -s -w" -o build/bin/WinKit.exe .
+```
+
+**方式二：使用 Wails CLI（自动嵌入图标与清单）**
+```powershell
+# 安装 Wails CLI（仅首次需要）
+go install github.com/wailsapp/wails/v2/cmd/wails@latest
+
+# 完整打包
+wails build
+```
+
+编译完成后，可执行文件位于 `build/bin/WinKit.exe`，直接双击运行即可（建议以管理员身份运行以使用全部系统调优功能）。
+
+### 日常开发常用命令
+```powershell
+# 前端本地开发预览
+cd frontend && npm run dev
 
 # 重新生成 Wails 前后端绑定
 wails generate module
 
-# 编译检查（Windows 目标 / 当前平台）
-GOOS=windows go build ./...
+# Go 编译检查
 go build ./...
-
-# 完整打包 Windows 可执行文件
-./build.sh
 ```
 
 ---

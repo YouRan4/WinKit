@@ -89,24 +89,73 @@
 
 ---
 
-## Development & Build
+## Build from Source
 
-```bash
+### 1. Prerequisites
+- **Windows 10 / 11** (with WebView2 Runtime)
+- **Git**
+- **Go 1.25+**
+- **Node.js 20+** (with `npm` / `npx`)
+- **Wails CLI v2** (optional, only required for `wails build` or regenerating bindings)
+
+### 2. Clone the Repository
+```powershell
+git clone https://github.com/YouRan4/WinKit.git
+cd WinKit
+```
+
+### 3. Install Dependencies
+```powershell
+# (Optional) Configure Go proxy if needed
+# go env -w GOPROXY=https://goproxy.cn,direct
+
+# Download Go modules
+go mod download
+
+# Install frontend dependencies
+cd frontend
+npm install
+cd ..
+```
+
+### 4. Build Frontend Assets
+The Go binary embeds `frontend/dist` via `//go:embed`, so build the frontend first:
+```powershell
+cd frontend
+npx vue-tsc --noEmit -p tsconfig.app.json
+npm run build
+cd ..
+```
+
+### 5. Build `WinKit.exe`
+
+**Option A: Plain `go build` (no Wails CLI required)**
+```powershell
+New-Item -ItemType Directory -Force -Path build/bin | Out-Null
+go build -tags desktop,production -ldflags="-H windowsgui -s -w" -o build/bin/WinKit.exe .
+```
+
+**Option B: Using Wails CLI (embeds app icon & manifest automatically)**
+```powershell
+# Install Wails CLI (first time only)
+go install github.com/wailsapp/wails/v2/cmd/wails@latest
+
+# Build production executable
+wails build
+```
+
+The output executable will be at `build/bin/WinKit.exe`.
+
+### Development Commands
+```powershell
 # Frontend dev server
-cd frontend && npm install && npm run dev
-
-# Frontend typecheck & production build
-cd frontend && npx vue-tsc --noEmit -p tsconfig.app.json && npm run build
+cd frontend && npm run dev
 
 # Regenerate Wails bindings
 wails generate module
 
 # Go build check
-GOOS=windows go build ./...
 go build ./...
-
-# Build Windows executable
-./build.sh
 ```
 
 ---
