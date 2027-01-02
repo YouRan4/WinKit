@@ -38,6 +38,8 @@ const runStates = ref<Record<string, StepRunState>>({})
 const currentActionText = ref('')
 const dragIndex = ref<number | null>(null)
 const dragOverIndex = ref<number | null>(null)
+const highlightedUid = ref<string | null>(null)
+let highlightTimer: ReturnType<typeof setTimeout> | null = null
 const running = useTaskRunning('workflow-run')
 let uidSeq = 1
 
@@ -130,6 +132,16 @@ onMounted(async () => {
 })
 
 function addBlock(b: WorkflowBlockDef) {
+  const existing = steps.value.find(s => s.blockId === b.id)
+  if (existing) {
+    if (highlightTimer) clearTimeout(highlightTimer)
+    highlightedUid.value = existing.uid
+    document.getElementById(`wf-step-${existing.uid}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    highlightTimer = setTimeout(() => {
+      if (highlightedUid.value === existing.uid) highlightedUid.value = null
+    }, 1500)
+    return
+  }
   steps.value.push({
     uid: `s_${uidSeq++}`,
     blockId: b.id,
@@ -431,6 +443,7 @@ async function runWorkflow() {
           :class="{
             'wf-step-off': !s.enabled,
             'wf-step-row--running': runStates[s.uid] === 'running',
+            'wf-step-row--highlight': highlightedUid === s.uid,
             'wf-step-row--drag': !running,
             'wf-step-row--over': dragOverIndex === idx && dragIndex !== idx,
           }"
@@ -733,7 +746,7 @@ async function runWorkflow() {
   gap: 10px;
   border-radius: 12px;
   background: var(--md-sys-color-surface-container-high, #282A31);
-  transition: background-color 0.14s ease;
+  transition: background-color 0.24s cubic-bezier(0.2, 0, 0, 1), transform 0.2s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .wf-step-row:hover {
@@ -748,6 +761,16 @@ async function runWorkflow() {
 
 .wf-step-row--running:hover {
   background: var(--md-sys-color-primary-container);
+}
+
+.wf-step-row--highlight {
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container, var(--md-sys-color-on-surface));
+  transform: scale(1.01);
+}
+
+.wf-step-row--highlight:hover {
+  background: var(--md-sys-color-tertiary-container);
 }
 
 .wf-step-row--drag {
